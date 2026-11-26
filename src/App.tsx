@@ -9,6 +9,7 @@ import { Sidebar, NavTab } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { MobileNav } from './components/layout/MobileNav';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
+import { PINLockOverlay } from './components/common/PINLockOverlay';
 
 import { DashboardView } from './components/dashboard/DashboardView';
 import { IncomesView } from './components/incomes/IncomesView';
@@ -19,15 +20,34 @@ import { EmergencyFundView } from './components/emergency/EmergencyFundView';
 import { MonthlyPlanningView } from './components/planning/MonthlyPlanningView';
 import { SimulatorView } from './components/simulator/SimulatorView';
 import { ReportsView } from './components/reports/ReportsView';
+import { ThirdPartiesView } from './components/thirdparties/ThirdPartiesView';
+import { LoansView } from './components/loans/LoansView';
+import { SubAccountsView } from './components/subaccounts/SubAccountsView';
+import { AccountsView } from './components/accounts/AccountsView';
 
 function MainLayout() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
+  const navigateToTab = (tab: NavTab, accountId?: string) => {
+    setSelectedAccountId(accountId || null);
+    setCurrentTab(tab);
+  };
 
   const renderActiveView = () => {
     switch (currentTab) {
       case 'dashboard':
-        return <DashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />;
+        return <DashboardView onNavigateTab={navigateToTab} />;
+      case 'accounts':
+        return (
+          <AccountsView
+            initialSelectedAccountId={selectedAccountId}
+            onClearInitialSelection={() => setSelectedAccountId(null)}
+          />
+        );
+      case 'subaccounts':
+        return <SubAccountsView />;
       case 'incomes':
         return <IncomesView />;
       case 'expenses':
@@ -36,6 +56,10 @@ function MainLayout() {
         return <GoalsView />;
       case 'debts':
         return <DebtsView />;
+      case 'loans':
+        return <LoansView />;
+      case 'third_parties':
+        return <ThirdPartiesView />;
       case 'emergency':
         return <EmergencyFundView />;
       case 'planning':
@@ -45,12 +69,15 @@ function MainLayout() {
       case 'reports':
         return <ReportsView />;
       default:
-        return <DashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />;
+        return <DashboardView onNavigateTab={navigateToTab} />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row antialiased text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col lg:flex-row antialiased text-slate-900 dark:text-slate-100 transition-colors">
+      {/* Offline PIN Lock Screen */}
+      <PINLockOverlay />
+
       {/* Offline Status Warning */}
       <OfflineIndicator />
 
@@ -59,10 +86,8 @@ function MainLayout() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
-        {/* Top Header */}
         <Header onToggleMobileMenu={() => setIsMobileDrawerOpen(true)} />
 
-        {/* Dynamic View Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
           {renderActiveView()}
         </main>

@@ -3,6 +3,11 @@ import {
   ShieldCheck,
   ArrowDownCircle,
   ArrowUpCircle,
+  Landmark,
+  Edit2,
+  Trash2,
+  AlertCircle,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import {
@@ -11,30 +16,68 @@ import {
   addMonths,
 } from '../../utils/formatters';
 import { Modal } from '../common/Modal';
+import { PartialPaymentModal } from '../common/PartialPaymentModal';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { EmergencyTransaction, ExecutionStatus } from '../../types/finance';
 
 export const EmergencyFundView: React.FC = () => {
   const {
     state,
     selectedMonth,
     essentialExpenses,
-    updateEmergencyFundConfig,
     addEmergencyTransaction,
+    updateEmergencyTransaction,
+    deleteEmergencyTransaction,
+    redefineEmergencyFund,
+    setEmergencyExecution,
   } = useFinance();
 
   const ef = state.emergencyFund;
+  const monthExec = ef.monthExecutions?.[selectedMonth];
+  const currentMonthStatus: ExecutionStatus = monthExec?.status || 'prevista';
+  const currentMonthRealized =
+    currentMonthStatus === 'realizada'
+      ? ef.monthlyContribution
+      : currentMonthStatus === 'parcial'
+      ? monthExec?.realizedAmount || 0
+      : 0;
 
+  // Add / Edit Transaction modal
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<EmergencyTransaction | null>(null);
   const [txType, setTxType] = useState<'deposit' | 'withdrawal'>('deposit');
   const [txAmount, setTxAmount] = useState<number>(20000);
   const [txReason, setTxReason] = useState('');
+  const [txAccountId, setTxAccountId] = useState(ef.accountId || '');
+  const [txError, setTxError] = useState<string | null>(null);
 
+  // Delete Transaction Confirm
+  const [txToDelete, setTxToDelete] = useState<EmergencyTransaction | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const [isPartialModalOpen, setIsPartialModalOpen] = useState(false);
+
+  // Redefine Fund / Settings Modal
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [configBalance, setConfigBalance] = useState<number>(ef.currentBalance);
+  const [useCustomTarget, setUseCustomTarget] = useState<boolean>(
+    ef.customTargetAmount !== undefined
+  );
+  const [customTargetAmount, setCustomTargetAmount] = useState<number>(
+    ef.customTargetAmount ?? Math.max(100000, essentialExpenses * ef.targetMonths)
+  );
   const [targetMonths, setTargetMonths] = useState<number>(ef.targetMonths);
   const [monthlyContribution, setMonthlyContribution] = useState<number>(ef.monthlyContribution);
   const [startMonth, setStartMonth] = useState<string>(ef.startMonth);
+  const [efAccountId, setEfAccountId] = useState<string>(ef.accountId || '');
+  const [configError, setConfigError] = useState<string | null>(null);
+
+  const linkedAccount = ef.accountId
+    ? state.accounts.find((a) => a.id === ef.accountId)
+    : undefined;
 
   // Calculations
-  const targetAmount = ef.customTargetAmount ?? (essentialExpenses * targetMonths);
+  const targetAmount = ef.customTargetAmount ?? essentialExpenses * ef.targetMonths;
   const remainingToTarget = Math.max(0, targetAmount - ef.currentBalance);
   const monthsCoveredCurrently =
     essentialExpenses > 0 ? (ef.currentBalance / essentialExpenses).toFixed(1) : '0';
@@ -44,8 +87,8 @@ export const EmergencyFundView: React.FC = () => {
   // Month to complete emergency fund
   let projectedCompletionMonth = 'Em dia';
   if (remainingToTarget > 0) {
-    if (monthlyContribution > 0) {
-      const monthsNeeded = Math.ceil(remainingToTarget / monthlyContribution);
+    if (ef.monthlyContribution > 0) {
+      const monthsNeeded = Math.ceil(remainingToTarget / ef.monthlyContribution);
       projectedCompletionMonth = formatMonthYear(addMonths(selectedMonth, monthsNeeded - 1));
     } else {
       projectedCompletionMonth = 'Aporte mensal não definido';
@@ -54,65 +97,126 @@ export const EmergencyFundView: React.FC = () => {
     projectedCompletionMonth = 'Objectivo alcançado!';
   }
 
+  const openNewTxModal = (type: 'deposit' | 'withdrawal') => {
+    setEditingTx(null);
+    setTxType(type);
+    setTxAmount(type === 'deposit' ? ef.monthlyContribution || 20000 : 10000);
+    setTxReason('');
+    setTxAccountId(ef.accountId || state.accounts[0]?.id || '');
+    setTxError(null);
+    setIsTxModalOpen(true);
+  };
+
+  const openEditTxModal = (tx: EmergencyTransaction) => {
+    setEditingTx(tx);
+    setTxType(tx.type);
+    setTxAmount(tx.amount);
+    setTxReason(tx.reason);
+    setTxAccountId(ef.accountId || state.accounts[0]?.id || '');
+    setTxError(null);
+    setIsTxModalOpen(true);
+  };
+
   const handleTxSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (txAmount <= 0 || !txReason.trim()) return;
-    addEmergencyTransaction(txType, txAmount, txReason.trim());
+
+    const res = editingTx
+      ? updateEmergencyTransaction(editingTx.id, {
+          type: txType,
+          amount: txAmount,
+          reason: txReason.trim(),
+          accountId: txAccountId || undefined,
+        })
+      : addEmergencyTransaction(
+          txType,
+          txAmount,
+          txReason.trim(),
+          txAccountId || undefined
+        );
+
+    if (!res.success) {
+      setTxError(res.error || 'Erro ao processar transacção.');
+      return;
+    }
+    setTxError(null);
+    setEditingTx(null);
     setIsTxModalOpen(false);
     setTxReason('');
   };
 
+  const openRedefineModal = () => {
+    setConfigBalance(ef.currentBalance);
+    setUseCustomTarget(ef.customTargetAmount !== undefined);
+    setCustomTargetAmount(
+      ef.customTargetAmount ?? Math.max(100000, essentialExpenses * ef.targetMonths)
+    );
+    setTargetMonths(ef.targetMonths);
+    setMonthlyContribution(ef.monthlyContribution);
+    setStartMonth(ef.startMonth);
+    setEfAccountId(ef.accountId || '');
+    setConfigError(null);
+    setIsConfigModalOpen(true);
+  };
+
   const handleConfigSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateEmergencyFundConfig({
+    const res = redefineEmergencyFund({
+      currentBalance: configBalance,
       targetMonths,
+      customTargetAmount: useCustomTarget ? customTargetAmount : undefined,
+      clearCustomTarget: !useCustomTarget,
       monthlyContribution,
       startMonth,
+      accountId: efAccountId || undefined,
     });
+    if (!res.success) {
+      setConfigError(res.error || 'Não foi possível redefinir o fundo.');
+      return;
+    }
     setIsConfigModalOpen(false);
   };
 
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-teal-50 text-teal-600">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900">Fundo de Emergência</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Fundo de Emergência</h2>
+            {linkedAccount && (
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 flex items-center gap-1">
+                <Landmark className="w-3 h-3" />
+                {linkedAccount.name}
+              </span>
+            )}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Reserva de segurança para cobrir de 3 a 6 meses de despesas essenciais em imprevistos
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Reserva de segurança para cobrir imprevistos, com correcção de lançamentos e redefinição directa de saldo
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
-            onClick={() => setIsConfigModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+            onClick={openRedefineModal}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer"
           >
-            Ajustar Parâmetros
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Redefinir Fundo</span>
           </button>
           <button
-            onClick={() => {
-              setTxType('deposit');
-              setTxAmount(ef.monthlyContribution || 20000);
-              setIsTxModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
+            onClick={() => openNewTxModal('deposit')}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
             <ArrowUpCircle className="w-4 h-4" />
             <span>Fazer Depósito</span>
           </button>
           <button
-            onClick={() => {
-              setTxType('withdrawal');
-              setTxAmount(10000);
-              setIsTxModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition"
+            onClick={() => openNewTxModal('withdrawal')}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
             <ArrowDownCircle className="w-4 h-4" />
             <span>Registar Levantamento</span>
@@ -120,85 +224,143 @@ export const EmergencyFundView: React.FC = () => {
         </div>
       </div>
 
+      {actionError && (
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            onClick={() => setActionError(null)}
+            className="text-xs font-bold underline cursor-pointer"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
       {/* Main KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Saldo Actual */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 block">Saldo Actual Guardado</span>
-          <p className="text-2xl font-black text-teal-800 tracking-tight mt-1">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Saldo Actual Guardado
+          </span>
+          <p className="text-2xl font-black text-teal-800 dark:text-teal-400 tracking-tight mt-1 tabular-nums">
             {formatKwanza(ef.currentBalance)}
           </p>
-          <span className="text-[11px] text-teal-600 font-semibold mt-1 block">
+          <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold mt-1 block">
             {progressPercent}% do objectivo total
           </span>
         </div>
 
-        {/* Meses Cobertos */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 block">Cobertura Actual</span>
-          <p className="text-2xl font-black text-slate-900 tracking-tight mt-1">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Cobertura Actual
+          </span>
+          <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
             {monthsCoveredCurrently} <span className="text-sm font-semibold text-slate-500">meses</span>
           </p>
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            Objectivo definido: {ef.targetMonths} meses ({formatKwanza(targetAmount)})
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            {ef.customTargetAmount !== undefined
+              ? `Meta fixa: ${formatKwanza(targetAmount)}`
+              : `Objectivo: ${ef.targetMonths} meses (${formatKwanza(targetAmount)})`}
           </span>
         </div>
 
-        {/* Falta Poupar */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 block">Falta para Atingir a Meta</span>
-          <p className="text-2xl font-black text-slate-900 tracking-tight mt-1">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Falta para Atingir a Meta
+          </span>
+          <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
             {formatKwanza(remainingToTarget)}
           </p>
-          <span className="text-[11px] text-slate-500 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
             Aporte: {formatKwanza(ef.monthlyContribution)}/mês
           </span>
         </div>
 
-        {/* Mês Previsto de Conclusão */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 block">Previsão de Meta Plena</span>
-          <p className="text-lg font-black text-emerald-700 tracking-tight mt-1">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+            Previsão de Meta Plena
+          </span>
+          <p className="text-lg font-black text-emerald-700 dark:text-emerald-400 tracking-tight mt-1">
             {projectedCompletionMonth}
           </p>
-          <span className="text-[11px] text-slate-500 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
             Despesas essenciais: {formatKwanza(essentialExpenses)}/mês
           </span>
         </div>
       </div>
 
       {/* Visual Progress Bar Card */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
         <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-900">Progresso do Fundo de Emergência</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 font-semibold border border-teal-200">
-              {ef.targetMonths} Meses de Despesas Essenciais
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-bold text-slate-900 dark:text-white">Progresso do Fundo de Emergência</span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-900">
+              {ef.customTargetAmount !== undefined
+                ? `Meta Personalizada (${formatKwanza(targetAmount)})`
+                : `${ef.targetMonths} Meses de Despesas Essenciais`}
             </span>
           </div>
-          <span className="font-extrabold text-teal-700">{progressPercent}%</span>
+          <span className="font-extrabold text-teal-700 dark:text-teal-400 tabular-nums">{progressPercent}%</span>
         </div>
 
-        <div className="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200">
+        <div className="w-full bg-slate-100 dark:bg-slate-800 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
           <div
             className="h-full bg-gradient-to-r from-teal-500 to-emerald-600 rounded-full transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 tabular-nums">
           <span>Actual: {formatKwanza(ef.currentBalance)}</span>
           <span>Meta: {formatKwanza(targetAmount)}</span>
         </div>
       </div>
 
-      {/* Histórico de Movimentos (Depósitos e Levantamentos com Motivos) */}
-      <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      {/* Execução Agendada do Mês Seleccionado */}
+      {selectedMonth >= ef.startMonth && ef.monthlyContribution > 0 && (
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-teal-200 dark:border-teal-900/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Histórico de Movimentações</h3>
-            <p className="text-xs text-slate-500">
-              Depósitos regulares e levantamentos justificados
+            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+              Transferência Mensal Programada ({selectedMonth})
+            </span>
+            <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+              Previsto: {formatKwanza(ef.monthlyContribution)} • Realizado este mês:{' '}
+              <span className="text-teal-700 dark:text-teal-400">{formatKwanza(currentMonthRealized)}</span>
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              A reserva é uma transferência entre a carteira corrente e a reserva (sem contar como despesa perdida).
+            </p>
+          </div>
+          <select
+            value={currentMonthStatus}
+            onChange={(e) => {
+              const newStatus = e.target.value as ExecutionStatus;
+              if (newStatus === 'parcial') {
+                setIsPartialModalOpen(true);
+                return;
+              }
+              setEmergencyExecution(selectedMonth, newStatus);
+            }}
+            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer"
+          >
+            <option value="prevista">Prevista</option>
+            <option value="realizada">Realizada (Integral)</option>
+            <option value="parcial">Realizada parcialmente</option>
+            <option value="nao_realizada">Não realizada</option>
+          </select>
+        </div>
+      )}
+
+      {/* Histórico de Movimentos (Com Editar e Eliminar/Reverter) */}
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Histórico de Movimentações</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Depósitos, levantamentos e redefinições — edite ou elimine lançamentos errados
             </p>
           </div>
           <span className="text-xs text-slate-400">
@@ -211,18 +373,20 @@ export const EmergencyFundView: React.FC = () => {
             Ainda não há transacções registadas no fundo de emergência.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {ef.transactions.map((tx) => (
               <div
                 key={tx.id}
-                className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/60 transition text-sm"
+                className={`p-4 flex items-center justify-between gap-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition text-sm ${
+                  tx.reversed ? 'opacity-50 line-through' : ''
+                }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`p-2 rounded-xl ${
+                    className={`p-2 rounded-xl shrink-0 ${
                       tx.type === 'deposit'
-                        ? 'bg-emerald-50 text-emerald-600'
-                        : 'bg-red-50 text-red-600'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600'
+                        : 'bg-red-50 dark:bg-red-950/50 text-red-600'
                     }`}
                   >
                     {tx.type === 'deposit' ? (
@@ -231,23 +395,52 @@ export const EmergencyFundView: React.FC = () => {
                       <ArrowDownCircle className="w-5 h-5" />
                     )}
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-900">{tx.reason}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-bold text-slate-900 dark:text-white truncate">{tx.reason}</p>
+                      {tx.reversed && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-700">
+                          ESTORNADO
+                        </span>
+                      )}
+                    </div>
                     <span className="text-xs text-slate-400">
                       {new Date(tx.date).toLocaleDateString('pt-AO')} • Mês: {tx.month}
                     </span>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="flex items-center gap-3 shrink-0">
                   <span
-                    className={`font-black text-base ${
-                      tx.type === 'deposit' ? 'text-emerald-700' : 'text-red-600'
+                    className={`font-black text-base tabular-nums ${
+                      tx.type === 'deposit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
                     }`}
                   >
                     {tx.type === 'deposit' ? '+' : '-'}
                     {formatKwanza(tx.amount)}
                   </span>
+
+                  <div className="flex items-center gap-1 border-l border-slate-200 dark:border-slate-700 pl-2">
+                    {!tx.reversed && (
+                      <button
+                        onClick={() => openEditTxModal(tx)}
+                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                        title="Corrigir / Editar movimento"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setActionError(null);
+                        setTxToDelete(tx);
+                      }}
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                      title="Eliminar movimento"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -255,19 +448,31 @@ export const EmergencyFundView: React.FC = () => {
         )}
       </div>
 
-      {/* Modal Transaction (Deposit/Withdrawal) */}
+      {/* Modal Add / Edit Transaction */}
       <Modal
         isOpen={isTxModalOpen}
-        onClose={() => setIsTxModalOpen(false)}
-        title={txType === 'deposit' ? 'Depósito no Fundo de Emergência' : 'Registar Levantamento'}
-        subtitle="Mantenha o registo detalhado para proteger a sua reserva financeira"
+        onClose={() => {
+          setIsTxModalOpen(false);
+          setEditingTx(null);
+        }}
+        title={
+          editingTx
+            ? 'Corrigir Movimento do Fundo de Emergência'
+            : txType === 'deposit'
+            ? 'Depósito no Fundo de Emergência'
+            : 'Registar Levantamento'
+        }
+        subtitle="Mantenha o saldo e o histórico sincronizados com os seus bancos"
       >
         <form onSubmit={handleTxSubmit} className="space-y-4">
           <div className="flex rounded-xl bg-slate-100 p-1">
             <button
               type="button"
-              onClick={() => setTxType('deposit')}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              onClick={() => {
+                setTxType('deposit');
+                setTxError(null);
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
                 txType === 'deposit' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'
               }`}
             >
@@ -275,8 +480,11 @@ export const EmergencyFundView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setTxType('withdrawal')}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              onClick={() => {
+                setTxType('withdrawal');
+                setTxError(null);
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
                 txType === 'withdrawal' ? 'bg-white text-red-600 shadow-xs' : 'text-slate-600'
               }`}
             >
@@ -290,12 +498,15 @@ export const EmergencyFundView: React.FC = () => {
             </label>
             <input
               type="number"
-              min="500"
-              step="500"
+              min="1"
+              step="1"
               required
               value={txAmount}
-              onChange={(e) => setTxAmount(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold"
+              onChange={(e) => {
+                setTxAmount(Number(e.target.value));
+                setTxError(null);
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900 bg-white tabular-nums"
             />
             <span className="text-[11px] text-slate-400 mt-1 block">
               {formatKwanza(txAmount)}
@@ -316,106 +527,258 @@ export const EmergencyFundView: React.FC = () => {
                   ? 'Ex: Aporte mensal de poupança, sobra de salário...'
                   : 'Ex: Reparação mecânica urgente, medicamento...'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm text-slate-900 bg-white"
             />
           </div>
+
+          {state.accounts.length > 0 && (
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                <span>Conta / Banco do Movimento</span>
+              </label>
+              <select
+                value={txAccountId}
+                onChange={(e) => setTxAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+              >
+                <option value="">Sem conta específica</option>
+                {state.accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {txError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+              {txError}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => setIsTxModalOpen(false)}
-              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              onClick={() => {
+                setIsTxModalOpen(false);
+                setEditingTx(null);
+                setTxError(null);
+              }}
+              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className={`px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs ${
+              className={`px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs cursor-pointer ${
                 txType === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
               }`}
             >
-              Confirmar {txType === 'deposit' ? 'Depósito' : 'Levantamento'}
+              {editingTx
+                ? 'Guardar Correcção'
+                : `Confirmar ${txType === 'deposit' ? 'Depósito' : 'Levantamento'}`}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Modal Settings */}
+      {/* Modal Redefinir Fundo de Emergência */}
       <Modal
         isOpen={isConfigModalOpen}
         onClose={() => setIsConfigModalOpen(false)}
-        title="Configurar Parâmetros do Fundo de Emergência"
-        subtitle="Defina o horizonte de protecção e o valor do aporte mensal"
+        title="Redefinir Saldo & Parâmetros do Fundo"
+        subtitle="Corrija directamente o saldo actual guardado, a meta e a contribuição mensal"
       >
         <form onSubmit={handleConfigSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Meta de Cobertura (Meses de Despesas Essenciais) *
-            </label>
-            <select
-              value={targetMonths}
-              onChange={(e) => setTargetMonths(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-            >
-              <option value="3">3 Meses (Recomendado para início)</option>
-              <option value="6">6 Meses (Excelente segurança financeira)</option>
-              <option value="9">9 Meses</option>
-              <option value="12">12 Meses (Protecção máxima)</option>
-            </select>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Com as despesas essenciais actuais ({formatKwanza(essentialExpenses)}/mês), a meta será de{' '}
-              {formatKwanza(essentialExpenses * targetMonths)}.
-            </span>
-          </div>
+          {configError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+              {configError}
+            </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Contribuição Mensal Prevista (Kz) *
+          <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2">
+            <label className="block text-xs font-bold text-teal-950">
+              Saldo Actual Guardado no Fundo (Kz) *
             </label>
             <input
               type="number"
-              min="1000"
-              step="1000"
+              min="0"
+              step="1"
               required
-              value={monthlyContribution}
-              onChange={(e) => setMonthlyContribution(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold"
+              value={configBalance}
+              onChange={(e) => setConfigBalance(Math.max(0, Number(e.target.value)))}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm font-black tabular-nums"
             />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              {formatKwanza(monthlyContribution)} alocado mensalmente
+            <span className="text-[11px] text-teal-800 block">
+              Visualização: {formatKwanza(configBalance)} (se alterar o saldo actual, será registado um ajuste auditável no histórico)
             </span>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Mês de Início *
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={useCustomTarget}
+                onChange={(e) => setUseCustomTarget(e.target.checked)}
+                className="accent-blue-600"
+              />
+              <span>Definir Meta Fixa Personalizada (em vez de meses automáticos)</span>
             </label>
-            <input
-              type="month"
-              required
-              value={startMonth}
-              onChange={(e) => setStartMonth(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-            />
+
+            {useCustomTarget ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Valor Alvo do Fundo (Kz) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  value={customTargetAmount}
+                  onChange={(e) => setCustomTargetAmount(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold tabular-nums"
+                />
+                <span className="text-[11px] text-slate-400 mt-1 block">
+                  {formatKwanza(customTargetAmount)}
+                </span>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Meta de Cobertura (Meses de Despesas Essenciais) *
+                </label>
+                <select
+                  value={targetMonths}
+                  onChange={(e) => setTargetMonths(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                >
+                  <option value="3">3 Meses (Recomendado para início)</option>
+                  <option value="6">6 Meses (Excelente segurança financeira)</option>
+                  <option value="9">9 Meses</option>
+                  <option value="12">12 Meses (Protecção máxima)</option>
+                </select>
+                <span className="text-[11px] text-slate-400 mt-1 block">
+                  Com despesas essenciais de {formatKwanza(essentialExpenses)}/mês, a meta será de{' '}
+                  {formatKwanza(essentialExpenses * targetMonths)}.
+                </span>
+              </div>
+            )}
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Contribuição Mensal Prevista (Kz) *
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={monthlyContribution}
+                onChange={(e) => setMonthlyContribution(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold tabular-nums"
+              />
+              <span className="text-[11px] text-slate-400 mt-1 block">
+                {formatKwanza(monthlyContribution)} alocado mensalmente
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Mês de Início *
+              </label>
+              <input
+                type="month"
+                required
+                value={startMonth}
+                onChange={(e) => setStartMonth(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              />
+            </div>
+          </div>
+
+          {state.accounts.length > 0 && (
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                <span>Conta / Banco Onde Fica a Reserva (Opcional)</span>
+              </label>
+              <select
+                value={efAccountId}
+                onChange={(e) => setEfAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+              >
+                <option value="">Sem conta específica</option>
+                {state.accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setIsConfigModalOpen(false)}
-              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-xs"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-xs cursor-pointer"
             >
-              Guardar Configuração
+              Aplicar Redefinição
             </button>
           </div>
         </form>
       </Modal>
+
+      {/* Confirm Delete Transaction */}
+      {txToDelete && (
+        <ConfirmDialog
+          isOpen={!!txToDelete}
+          onClose={() => setTxToDelete(null)}
+          onConfirm={() => {
+            if (txToDelete) {
+              const res = deleteEmergencyTransaction(txToDelete.id);
+              if (!res.success && res.error) {
+                setActionError(res.error);
+              }
+              setTxToDelete(null);
+            }
+          }}
+          title="Eliminar Movimento do Fundo"
+          message={`Deseja eliminar "${txToDelete.reason}" (${formatKwanza(txToDelete.amount)})? O saldo do Fundo de Emergência e do respectivo banco serão actualizados automaticamente.`}
+          confirmText="Eliminar Movimento"
+          isDestructive={true}
+        />
+      )}
+
+      {isPartialModalOpen && (
+        <PartialPaymentModal
+          isOpen={isPartialModalOpen}
+          onClose={() => setIsPartialModalOpen(false)}
+          itemName="Transferência Fundo de Emergência"
+          itemTypeLabel="Fundo de Emergência"
+          plannedAmount={ef.monthlyContribution}
+          initialRealizedAmount={
+            currentMonthStatus === 'parcial' ? monthExec?.realizedAmount : undefined
+          }
+          initialAccountId={ef.accountId}
+          showAccountSelect={true}
+          onConfirm={(realizedAmount, selectedAccId) => {
+            setEmergencyExecution(selectedMonth, 'parcial', realizedAmount, selectedAccId);
+            setIsPartialModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 };

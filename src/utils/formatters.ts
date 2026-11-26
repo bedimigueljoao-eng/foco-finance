@@ -1,8 +1,33 @@
 /**
- * Currency, Date and Portuguese Label Formatters for FocoFinance
+ * Currency, Date, Integer Math & Portuguese Label Formatters for FocoFinance 2.0
  */
 
-import { ExpenseCategory, ExpenseType, GoalCategory, GoalStatus, IncomeType, Priority } from '../types/finance';
+import {
+  AccountType,
+  DebtCategory,
+  ExpenseCategory,
+  ExpenseType,
+  GoalCategory,
+  GoalStatus,
+  IncomeType,
+  LedgerMovementType,
+  Priority,
+  ThirdPartyMovementType,
+  WalletType,
+} from '../types/finance';
+
+/**
+ * Enforces exact integer Kwanza arithmetic (no floating point drift)
+ */
+export function roundKz(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value);
+}
+
+export function sanitizeKzInput(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return Math.round(value);
+}
 
 /**
  * Formats a number into Angolan Kwanza standard format: e.g. 350.000 Kz or -26.400 Kz
@@ -16,10 +41,10 @@ export function formatKwanza(
   }
 
   const { showSign = false, showSymbol = true } = options || {};
-  const isNegative = amount < 0;
-  const absVal = Math.round(Math.abs(amount));
+  const rounded = roundKz(amount);
+  const isNegative = rounded < 0;
+  const absVal = Math.abs(rounded);
 
-  // Convert to string with dot thousands separator (Angolan/Portuguese convention)
   const formattedNumber = absVal
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -27,7 +52,7 @@ export function formatKwanza(
   let prefix = '';
   if (isNegative) {
     prefix = '-';
-  } else if (showSign && amount > 0) {
+  } else if (showSign && rounded > 0) {
     prefix = '+';
   }
 
@@ -36,7 +61,7 @@ export function formatKwanza(
 }
 
 export function formatPercent(value: number): string {
-  if (isNaN(value)) return '0%';
+  if (isNaN(value) || !Number.isFinite(value)) return '0%';
   return `${Math.round(value * 100)}%`;
 }
 
@@ -70,9 +95,6 @@ const MONTH_SHORT_PT = [
   'Dez',
 ];
 
-/**
- * Returns formatted month name, e.g. "Novembro de 2026"
- */
 export function formatMonthYear(ym: string): string {
   if (!ym || !ym.includes('-')) return ym || '';
   const [yearStr, monthStr] = ym.split('-');
@@ -81,9 +103,6 @@ export function formatMonthYear(ym: string): string {
   return `${monthName} de ${yearStr}`;
 }
 
-/**
- * Returns short month name, e.g. "Nov 2026"
- */
 export function formatMonthShort(ym: string): string {
   if (!ym || !ym.includes('-')) return ym || '';
   const [yearStr, monthStr] = ym.split('-');
@@ -92,9 +111,6 @@ export function formatMonthShort(ym: string): string {
   return `${monthName} ${yearStr}`;
 }
 
-/**
- * Adds n months to a 'YYYY-MM' string
- */
 export function addMonths(ym: string, monthsToAdd: number): string {
   if (!ym || !ym.includes('-')) return ym;
   const [yearStr, monthStr] = ym.split('-');
@@ -108,9 +124,6 @@ export function addMonths(ym: string, monthsToAdd: number): string {
   return `${year}-${paddedMonth}`;
 }
 
-/**
- * Difference in months between ym1 and ym2 (ym2 - ym1)
- */
 export function getMonthsDiff(ym1: string, ym2: string): number {
   if (!ym1 || !ym2 || !ym1.includes('-') || !ym2.includes('-')) return 0;
   const [y1, m1] = ym1.split('-').map(Number);
@@ -118,15 +131,27 @@ export function getMonthsDiff(ym1: string, ym2: string): number {
   return (y2 - y1) * 12 + (m2 - m1);
 }
 
-/**
- * Generate a sequence of months between start and count
- */
+export function maxMonth(ym1: string, ym2: string): string {
+  return ym1 >= ym2 ? ym1 : ym2;
+}
+
 export function generateMonthList(startMonth: string, count: number): string[] {
   const result: string[] = [];
   for (let i = 0; i < count; i++) {
     result.push(addMonths(startMonth, i));
   }
   return result;
+}
+
+export function getTodayISO(): string {
+  return new Date().toISOString().split('T')[0];
+}
+
+export function formatDatePT(dateStr: string): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 // Human readable labels for domain types
@@ -137,6 +162,12 @@ export const INCOME_TYPE_LABELS: Record<IncomeType, string> = {
   bonus: 'Bónus',
   side_job: 'Trabalho adicional',
   other: 'Outros rendimentos',
+};
+
+export const INCOME_FREQUENCY_LABELS: Record<'monthly' | 'one_time' | 'annual', string> = {
+  monthly: 'Mensal recorrente',
+  one_time: 'Pontual (mês único)',
+  annual: 'Anual (a cada 12 meses)',
 };
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
@@ -188,22 +219,22 @@ export const EXECUTION_STATUS_LABELS = {
   prevista: {
     label: 'Prevista',
     color: 'bg-slate-100 text-slate-700 border-slate-300',
-    description: 'Valor reservado no orçamento',
+    description: 'Valor orçamentado (ainda não entrou/saiu do caixa real)',
   },
   realizada: {
     label: 'Realizada',
     color: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-    description: 'Gasto efectivamente no valor integral',
+    description: 'Confirmada no valor integral',
   },
   parcial: {
     label: 'Realizada parcialmente',
     color: 'bg-amber-50 text-amber-700 border-amber-300',
-    description: 'Gasto menor que o previsto; diferença libertada',
+    description: 'Valor parcial confirmado; diferença não gasta',
   },
   nao_realizada: {
     label: 'Não realizada',
     color: 'bg-rose-50 text-rose-700 border-rose-300',
-    description: 'Não gasto; valor integral libertado para saldo',
+    description: 'Cancelada / não efectuada no mês',
   },
 } as const;
 
@@ -212,3 +243,59 @@ export const EXPENSE_RECURRENCE_LABELS = {
   variavel: 'Despesa variável (apenas no mês indicado)',
 } as const;
 
+export const DEBT_CATEGORY_LABELS: Record<DebtCategory, string> = {
+  personal: 'Dívida Pessoal',
+  to_third_party: 'Dívida com Terceiro',
+  from_third_party: 'Dívida Assumida de Terceiro',
+};
+
+export const WALLET_LABELS: Record<WalletType, string> = {
+  personal_cash: 'Caixa Pessoal',
+  sub_accounts: 'Subcontas (Objetivos)',
+  emergency_fund: 'Fundo de Emergência',
+  goals_savings: 'Poupança de Metas',
+  third_party_custody: 'Custódia de Terceiros',
+  external: 'Entidade Externa',
+};
+
+export const THIRD_PARTY_MOVEMENT_LABELS: Record<ThirdPartyMovementType, string> = {
+  receipt: 'Recebimento (Guarda)',
+  withdrawal: 'Levantamento pelo Dono',
+  return: 'Devolução ao Dono',
+  authorized_use: 'Uso Autorizado',
+  authorized_return: 'Reposição de Uso Autorizado',
+};
+
+export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  bank: 'Conta Bancária',
+  cash: 'Dinheiro em Mão / Numerário',
+  digital_wallet: 'Carteira Digital',
+  vault: 'Cofre / Reserva Física',
+  other: 'Outro Local',
+};
+
+export const LEDGER_TYPE_LABELS: Record<LedgerMovementType, string> = {
+  income: 'Rendimento Recebido',
+  expense: 'Despesa Paga',
+  goal_deposit: 'Aporte em Meta',
+  goal_withdrawal: 'Levantamento de Meta',
+  emergency_deposit: 'Transferência p/ Fundo de Emergência',
+  emergency_withdrawal: 'Levantamento do Fundo de Emergência',
+  emergency_adjustment: 'Redefinição de Saldo do Fundo de Emergência',
+  sub_account_deposit: 'Entrada em Subconta (Objetivo)',
+  sub_account_withdrawal: 'Saída / Gasto de Subconta',
+  debt_payment: 'Pagamento de Dívida',
+  unspent_allocation: 'Alocação de Saldo Não Gasto',
+  third_party_receipt: 'Recebimento de Terceiro',
+  third_party_withdrawal: 'Levantamento de Terceiro',
+  third_party_return: 'Devolução a Terceiro',
+  third_party_authorized_use: 'Uso Autorizado de Terceiro',
+  third_party_authorized_return: 'Reposição de Uso Autorizado',
+  loan_granted: 'Empréstimo Concedido',
+  loan_granted_repayment: 'Recebimento de Empréstimo Concedido',
+  loan_received: 'Empréstimo Recebido (Passivo)',
+  loan_received_repayment: 'Pagamento de Empréstimo Recebido',
+  wallet_transfer: 'Transferência Entre Carteiras',
+  account_transfer: 'Transferência Entre Contas / Bancos',
+  reversal: 'Estorno / Anulação',
+};

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Info,
+  Landmark,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { FinancialGoal, GoalCategory, GoalStatus, Priority } from '../../types/finance';
@@ -38,7 +39,11 @@ export const GoalsView: React.FC = () => {
   const [editingGoal, setEditingGoal] = useState<FinancialGoal | null>(null);
   const [selectedGoalDetail, setSelectedGoalDetail] = useState<FinancialGoal | null>(null);
   const [depositModalGoal, setDepositModalGoal] = useState<FinancialGoal | null>(null);
+  const [movementType, setMovementType] = useState<'deposit' | 'withdrawal'>('deposit');
   const [depositAmount, setDepositAmount] = useState<number>(10000);
+  const [movementAccountId, setMovementAccountId] = useState<string>('');
+  const [movementNote, setMovementNote] = useState<string>('');
+  const [movementError, setMovementError] = useState<string | null>(null);
   const [goalToDelete, setGoalToDelete] = useState<FinancialGoal | null>(null);
   const [partialModalGoal, setPartialModalGoal] = useState<FinancialGoal | null>(null);
 
@@ -53,6 +58,7 @@ export const GoalsView: React.FC = () => {
   const [startMonth, setStartMonth] = useState(selectedMonth);
   const [monthlyContribution, setMonthlyContribution] = useState<number>(10000);
   const [status, setStatus] = useState<GoalStatus>('in_progress');
+  const [accountId, setAccountId] = useState('');
   const [notes, setNotes] = useState('');
 
   const openAddModal = () => {
@@ -67,6 +73,7 @@ export const GoalsView: React.FC = () => {
     setStartMonth(selectedMonth);
     setMonthlyContribution(10000);
     setStatus('in_progress');
+    setAccountId(state.accounts[0]?.id || '');
     setNotes('');
     setIsModalOpen(true);
   };
@@ -83,6 +90,7 @@ export const GoalsView: React.FC = () => {
     setStartMonth(goal.startMonth);
     setMonthlyContribution(goal.monthlyContribution);
     setStatus(goal.status);
+    setAccountId(goal.accountId || '');
     setNotes(goal.notes || '');
     setIsModalOpen(true);
   };
@@ -103,6 +111,7 @@ export const GoalsView: React.FC = () => {
       monthlyContribution,
       frequency: 'monthly' as const,
       status: currentAmount >= targetAmount ? ('completed' as const) : status,
+      accountId: accountId || undefined,
       notes: notes.trim() || undefined,
     };
 
@@ -118,7 +127,19 @@ export const GoalsView: React.FC = () => {
   const handleDepositSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!depositModalGoal || depositAmount <= 0) return;
-    adjustGoalAccumulated(depositModalGoal.id, depositAmount);
+    const delta = movementType === 'deposit' ? depositAmount : -depositAmount;
+    const result = adjustGoalAccumulated(
+      depositModalGoal.id,
+      delta,
+      movementNote.trim() || undefined,
+      movementAccountId || undefined
+    );
+    if (!result.success) {
+      setMovementError(result.error || 'Não foi possível registar o movimento.');
+      return;
+    }
+    setMovementError(null);
+    setMovementNote('');
     setDepositModalGoal(null);
   };
 
@@ -179,7 +200,7 @@ export const GoalsView: React.FC = () => {
       {/* Goals Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {state.goals.map((goal) => {
-          const projection = calculateGoalProjection(goal);
+          const projection = calculateGoalProjection(goal, undefined, selectedMonth);
           const pct = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
           const isCompleted = goal.currentAmount >= goal.targetAmount || goal.status === 'completed';
           const isFuture = goal.startMonth > selectedMonth;
@@ -217,8 +238,20 @@ export const GoalsView: React.FC = () => {
                 </div>
 
                 {goal.description && (
-                  <p className="text-xs text-slate-500 mb-4 line-clamp-2">{goal.description}</p>
+                  <p className="text-xs text-slate-500 mb-3 line-clamp-2">{goal.description}</p>
                 )}
+
+                {(() => {
+                  const acc = state.accounts.find((a) => a.id === goal.accountId);
+                  return acc ? (
+                    <div className="mb-3">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                        <Landmark className="w-3 h-3 text-blue-600" />
+                        {acc.name}
+                      </span>
+                    </div>
+                  ) : null;
+                })()}
 
                 {/* Progress Visual */}
                 <div className="space-y-1.5 my-4">
@@ -336,12 +369,16 @@ export const GoalsView: React.FC = () => {
                   <button
                     onClick={() => {
                       setDepositModalGoal(goal);
+                      setMovementType('deposit');
                       setDepositAmount(goal.monthlyContribution || 10000);
+                      setMovementAccountId(goal.accountId || '');
+                      setMovementNote('');
+                      setMovementError(null);
                     }}
                     className="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition cursor-pointer"
-                    title="Registar aporte directo nesta meta"
+                    title="Registar depósito ou levantamento nesta meta"
                   >
-                    + Aporte
+                    + Movimento
                   </button>
 
                   <button
@@ -408,8 +445,8 @@ export const GoalsView: React.FC = () => {
               </label>
               <input
                 type="number"
-                min="1000"
-                step="1000"
+                min="1"
+                step="1"
                 required
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(Number(e.target.value))}
@@ -427,7 +464,7 @@ export const GoalsView: React.FC = () => {
               <input
                 type="number"
                 min="0"
-                step="500"
+                step="1"
                 value={currentAmount}
                 onChange={(e) => setCurrentAmount(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
@@ -461,8 +498,8 @@ export const GoalsView: React.FC = () => {
               </label>
               <input
                 type="number"
-                min="500"
-                step="500"
+                min="1"
+                step="1"
                 required
                 value={monthlyContribution}
                 onChange={(e) => setMonthlyContribution(Number(e.target.value))}
@@ -521,6 +558,26 @@ export const GoalsView: React.FC = () => {
             </div>
           </div>
 
+          {state.accounts.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Conta / Banco da Meta (Onde a reserva fica guardada)
+              </label>
+              <select
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+              >
+                <option value="">Sem conta específica</option>
+                {state.accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Observações
@@ -561,11 +618,14 @@ export const GoalsView: React.FC = () => {
           subtitle="Plano de financiamento e cronograma de conclusão"
         >
           {(() => {
-            const proj = calculateGoalProjection(selectedGoalDetail);
+            const liveGoal =
+              state.goals.find((g) => g.id === selectedGoalDetail.id) ?? selectedGoalDetail;
+            const proj = calculateGoalProjection(liveGoal, undefined, selectedMonth);
             const pct = Math.min(
               100,
-              Math.round((selectedGoalDetail.currentAmount / selectedGoalDetail.targetAmount) * 100)
+              Math.round((liveGoal.currentAmount / liveGoal.targetAmount) * 100)
             );
+            const movements = liveGoal.movements || [];
 
             return (
               <div className="space-y-5">
@@ -583,8 +643,8 @@ export const GoalsView: React.FC = () => {
                     />
                   </div>
                   <div className="flex justify-between text-xs text-purple-900 mt-2 font-medium">
-                    <span>Acumulado: {formatKwanza(selectedGoalDetail.currentAmount)}</span>
-                    <span>Total Necessário: {formatKwanza(selectedGoalDetail.targetAmount)}</span>
+                    <span>Acumulado: {formatKwanza(liveGoal.currentAmount)}</span>
+                    <span>Total Necessário: {formatKwanza(liveGoal.targetAmount)}</span>
                   </div>
                 </div>
 
@@ -592,13 +652,13 @@ export const GoalsView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-500 block">Mês de Arranque</span>
                     <span className="text-sm font-bold text-slate-900">
-                      {formatMonthYear(selectedGoalDetail.startMonth)}
+                      {formatMonthYear(liveGoal.startMonth)}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-500 block">Aporte Mensal</span>
                     <span className="text-sm font-bold text-purple-700">
-                      {formatKwanza(selectedGoalDetail.monthlyContribution)}
+                      {formatKwanza(liveGoal.monthlyContribution)}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
@@ -610,17 +670,56 @@ export const GoalsView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                     <span className="text-slate-500 block">Previsão Conclusão</span>
                     <span className="text-sm font-bold text-emerald-700">
-                      {formatMonthYear(proj.projectedEndMonth)}
+                      {liveGoal.currentAmount >= liveGoal.targetAmount
+                        ? 'Alcançada!'
+                        : formatMonthYear(proj.projectedEndMonth)}
                     </span>
                   </div>
                 </div>
 
-                {selectedGoalDetail.description && (
+                {liveGoal.description && (
                   <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
                     <strong className="block text-slate-700 mb-1">Descrição:</strong>
-                    {selectedGoalDetail.description}
+                    {liveGoal.description}
                   </div>
                 )}
+
+                <div>
+                  <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    Histórico de Movimentos ({movements.length})
+                  </h4>
+                  {movements.length === 0 ? (
+                    <p className="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl">
+                      Nenhum aporte ou levantamento manual registado ainda nesta meta.
+                    </p>
+                  ) : (
+                    <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                      {movements.map((mv) => (
+                        <div
+                          key={mv.id}
+                          className="px-3 py-2 flex items-center justify-between text-xs"
+                        >
+                          <div>
+                            <span className="font-semibold text-slate-800 block">
+                              {mv.notes || (mv.type === 'deposit' ? 'Depósito' : 'Levantamento')}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {new Date(mv.date).toLocaleDateString('pt-AO')} • {mv.month}
+                            </span>
+                          </div>
+                          <span
+                            className={`font-bold ${
+                              mv.type === 'deposit' ? 'text-emerald-700' : 'text-red-600'
+                            }`}
+                          >
+                            {mv.type === 'deposit' ? '+' : '-'}
+                            {formatKwanza(mv.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div className="pt-3 border-t border-slate-200 flex justify-end">
                   <button
@@ -636,26 +735,63 @@ export const GoalsView: React.FC = () => {
         </Modal>
       )}
 
-      {/* Modal Direct Deposit */}
+      {/* Modal Direct Deposit / Withdrawal */}
       {depositModalGoal && (
         <Modal
           isOpen={!!depositModalGoal}
-          onClose={() => setDepositModalGoal(null)}
-          title={`Registar Aporte: ${depositModalGoal.name}`}
-          subtitle="Adicione um valor poupado directamente para esta meta"
+          onClose={() => {
+            setDepositModalGoal(null);
+            setMovementError(null);
+          }}
+          title={`Movimentar Meta: ${depositModalGoal.name}`}
+          subtitle={`Acumulado actual: ${formatKwanza(depositModalGoal.currentAmount)}`}
         >
           <form onSubmit={handleDepositSubmit} className="space-y-4">
+            <div className="flex rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMovementType('deposit');
+                  setMovementError(null);
+                }}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  movementType === 'deposit'
+                    ? 'bg-white text-emerald-700 shadow-xs'
+                    : 'text-slate-600'
+                }`}
+              >
+                Depositar (+)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMovementType('withdrawal');
+                  setMovementError(null);
+                }}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  movementType === 'withdrawal'
+                    ? 'bg-white text-red-600 shadow-xs'
+                    : 'text-slate-600'
+                }`}
+              >
+                Levantar (-)
+              </button>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Valor do Aporte em Kwanzas (Kz) *
+                Valor em Kwanzas (Kz) *
               </label>
               <input
                 type="number"
-                min="500"
-                step="500"
+                min="1"
+                step="1"
                 required
                 value={depositAmount}
-                onChange={(e) => setDepositAmount(Number(e.target.value))}
+                onChange={(e) => {
+                  setDepositAmount(Number(e.target.value));
+                  setMovementError(null);
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900"
               />
               <span className="text-[11px] text-slate-400 mt-1 block">
@@ -663,19 +799,69 @@ export const GoalsView: React.FC = () => {
               </span>
             </div>
 
+            {state.accounts.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Conta / Banco (Opcional)
+                </label>
+                <select
+                  value={movementAccountId}
+                  onChange={(e) => setMovementAccountId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option value="">Sem conta específica / Padrão da meta</option>
+                  {state.accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Observação (Opcional)
+              </label>
+              <input
+                type="text"
+                value={movementNote}
+                onChange={(e) => setMovementNote(e.target.value)}
+                placeholder={
+                  movementType === 'deposit'
+                    ? 'Ex: Aporte extra de bónus...'
+                    : 'Ex: Uso para despesa do objectivo...'
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              />
+            </div>
+
+            {movementError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                {movementError}
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setDepositModalGoal(null)}
+                onClick={() => {
+                  setDepositModalGoal(null);
+                  setMovementError(null);
+                }}
                 className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-xs"
+                className={`px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs ${
+                  movementType === 'deposit'
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-red-600 hover:bg-red-700'
+                }`}
               >
-                Confirmar Aporte
+                {movementType === 'deposit' ? 'Confirmar Depósito' : 'Confirmar Levantamento'}
               </button>
             </div>
           </form>
@@ -718,8 +904,10 @@ export const GoalsView: React.FC = () => {
               ? partialModalGoal.monthExecutions?.[selectedMonth]?.realizedAmount
               : undefined
           }
-          onConfirm={(realizedAmount) => {
-            setGoalExecution(partialModalGoal.id, selectedMonth, 'parcial', realizedAmount);
+          initialAccountId={partialModalGoal.accountId}
+          showAccountSelect={true}
+          onConfirm={(realizedAmount, selectedAccId) => {
+            setGoalExecution(partialModalGoal.id, selectedMonth, 'parcial', realizedAmount, selectedAccId);
             setPartialModalGoal(null);
           }}
         />

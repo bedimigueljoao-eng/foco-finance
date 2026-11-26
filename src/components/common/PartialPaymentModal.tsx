@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Coins, Sparkles, Check, X, Percent } from 'lucide-react';
+import { Sparkles, Check, Percent, Landmark } from 'lucide-react';
 import { Modal } from './Modal';
 import { formatKwanza } from '../../utils/formatters';
+import { useFinance } from '../../context/FinanceContext';
 
 interface PartialPaymentModalProps {
   isOpen: boolean;
@@ -10,7 +11,9 @@ interface PartialPaymentModalProps {
   itemTypeLabel?: string; // 'Despesa' | 'Meta Financeira' | 'Dívida'
   plannedAmount: number;
   initialRealizedAmount?: number;
-  onConfirm: (realizedAmount: number) => void;
+  initialAccountId?: string;
+  showAccountSelect?: boolean;
+  onConfirm: (realizedAmount: number, accountId?: string) => void;
 }
 
 export const PartialPaymentModal: React.FC<PartialPaymentModalProps> = ({
@@ -20,11 +23,14 @@ export const PartialPaymentModal: React.FC<PartialPaymentModalProps> = ({
   itemTypeLabel = 'Despesa',
   plannedAmount,
   initialRealizedAmount,
+  initialAccountId,
+  showAccountSelect = false,
   onConfirm,
 }) => {
-  // O utilizador especificou: "E quando falo parcial, é metade. Quando eu clicar em parcial, eu tenho que introduzir o valor."
+  const { state } = useFinance();
   const defaultHalf = Math.round(plannedAmount * 0.5);
   const [amount, setAmount] = useState<number>(defaultHalf);
+  const [accountId, setAccountId] = useState<string>(initialAccountId || '');
 
   useEffect(() => {
     if (isOpen) {
@@ -37,15 +43,16 @@ export const PartialPaymentModal: React.FC<PartialPaymentModalProps> = ({
       } else {
         setAmount(defaultHalf);
       }
+      setAccountId(initialAccountId || '');
     }
-  }, [isOpen, initialRealizedAmount, plannedAmount, defaultHalf]);
+  }, [isOpen, initialRealizedAmount, plannedAmount, defaultHalf, initialAccountId]);
 
   const unspent = Math.max(0, plannedAmount - amount);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const safeAmount = Math.max(0, Math.min(plannedAmount, Number(amount) || 0));
-    onConfirm(safeAmount);
+    onConfirm(safeAmount, accountId || undefined);
     onClose();
   };
 
@@ -81,7 +88,7 @@ export const PartialPaymentModal: React.FC<PartialPaymentModalProps> = ({
               type="number"
               min="0"
               max={plannedAmount}
-              step="500"
+              step="1"
               required
               autoFocus
               value={amount}
@@ -123,6 +130,28 @@ export const PartialPaymentModal: React.FC<PartialPaymentModalProps> = ({
             75%
           </button>
         </div>
+
+        {/* Optional Account Selector */}
+        {showAccountSelect && state.accounts.length > 0 && (
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+              <Landmark className="w-3.5 h-3.5 text-blue-600" />
+              <span>Conta / Banco (Opcional)</span>
+            </label>
+            <select
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              <option value="">Sem conta específica / Usar padrão</option>
+              {state.accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Live Calculation Preview */}
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">

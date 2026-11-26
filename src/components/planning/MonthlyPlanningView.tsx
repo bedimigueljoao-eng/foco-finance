@@ -9,6 +9,7 @@ import {
   PlusCircle,
   CreditCard,
   ShieldCheck,
+  Landmark,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { ExecutionStatus } from '../../types/finance';
@@ -24,22 +25,29 @@ import { PartialPaymentModal } from '../common/PartialPaymentModal';
 
 export const MonthlyPlanningView: React.FC = () => {
   const {
+    state,
     selectedMonth,
     setSelectedMonth,
     currentMonthBreakdown,
+    setIncomeExecution,
     setExpenseExecution,
     setGoalExecution,
     setDebtExecution,
+    setEmergencyExecution,
   } = useFinance();
 
   const [isUnspentModalOpen, setIsUnspentModalOpen] = useState(false);
   const [partialItem, setPartialItem] = useState<{
     id: string;
-    type: 'expense' | 'debt' | 'goal';
+    type: 'income' | 'expense' | 'debt' | 'goal' | 'emergency';
     name: string;
     plannedAmount: number;
     currentRealized?: number;
+    accountId?: string;
   } | null>(null);
+
+  const getAccountName = (accountId?: string) =>
+    accountId ? state.accounts.find((a) => a.id === accountId)?.name : undefined;
 
   const next12Months = generateMonthList('2026-11', 12);
   const mb = currentMonthBreakdown;
@@ -95,14 +103,14 @@ export const MonthlyPlanningView: React.FC = () => {
         {/* Rendimento */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
-            <span className="text-xs font-medium">Rendimento Previsto</span>
+            <span className="text-xs font-medium">Rendimento Realizado</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-xl font-black text-emerald-600">
-            {formatKwanza(mb.totalIncome)}
+            {formatKwanza(mb.totalRealizedIncome)}
           </p>
           <span className="text-[11px] text-slate-400 mt-1 block">
-            {mb.incomes.length} entrada(s) activa(s)
+            Previsto: {formatKwanza(mb.totalIncome)} ({mb.incomes.length} entrada(s))
           </span>
         </div>
 
@@ -218,20 +226,67 @@ export const MonthlyPlanningView: React.FC = () => {
           {mb.incomes.map((inc) => (
             <div
               key={inc.item.id}
-              className="px-6 py-3.5 flex items-center justify-between text-sm hover:bg-slate-50/60 transition"
+              className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm hover:bg-slate-50/60 transition"
             >
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <div>
-                  <span className="font-bold text-slate-900">{inc.item.name}</span>
-                  <span className="text-xs text-slate-400 ml-2">
-                    ({inc.item.frequency === 'monthly' ? 'Recorrente mensal' : 'Pontual'})
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-slate-900">{inc.item.name}</span>
+                    <span className="text-xs text-slate-400">
+                      (
+                      {inc.item.frequency === 'monthly'
+                        ? 'Recorrente mensal'
+                        : inc.item.frequency === 'annual'
+                        ? 'Recorrente anual'
+                        : 'Pontual'}
+                      )
+                    </span>
+                    {getAccountName(inc.item.accountId) && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                        <Landmark className="w-2.5 h-2.5" />
+                        {getAccountName(inc.item.accountId)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <span className="font-black text-emerald-600">
-                +{formatKwanza(inc.amount)}
-              </span>
+              <div className="flex items-center gap-4 justify-between sm:justify-end">
+                <select
+                  value={inc.status}
+                  onChange={(e) => {
+                    const newStatus = e.target.value as ExecutionStatus;
+                    if (newStatus === 'parcial') {
+                      setPartialItem({
+                        id: inc.item.id,
+                        type: 'income',
+                        name: inc.item.name,
+                        plannedAmount: inc.plannedAmount,
+                        currentRealized: inc.realizedAmount,
+                        accountId: inc.item.accountId,
+                      });
+                      return;
+                    }
+                    setIncomeExecution(inc.item.id, selectedMonth, newStatus);
+                  }}
+                  className="px-2 py-1 rounded-lg border text-xs font-semibold bg-white cursor-pointer"
+                >
+                  <option value="prevista">Previsto</option>
+                  <option value="realizada">Recebido</option>
+                  <option value="parcial">Recebido parcialmente</option>
+                  <option value="nao_realizada">Não recebido</option>
+                </select>
+                <div className="text-right min-w-[100px]">
+                  <span className="font-black text-emerald-600 block">
+                    +{formatKwanza(inc.realizedAmount)}
+                  </span>
+                  {inc.status !== 'realizada' && (
+                    <span className="text-[10px] text-slate-400">
+                      previsto: {formatKwanza(inc.plannedAmount)}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           ))}
 
@@ -249,13 +304,19 @@ export const MonthlyPlanningView: React.FC = () => {
             >
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-slate-800">{exp.name}</span>
-                  <span className="text-xs text-slate-400 ml-2">
+                  <span className="text-xs text-slate-400">
                     ({exp.recurrence === 'fixa' ? 'Fixa' : 'Variável'})
                   </span>
+                  {getAccountName(exp.accountId) && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      <Landmark className="w-2.5 h-2.5" />
+                      {getAccountName(exp.accountId)}
+                    </span>
+                  )}
                   {unspentAmount > 0 && (
-                    <span className="text-xs font-bold text-emerald-600 ml-2">
+                    <span className="text-xs font-bold text-emerald-600">
                       (+{formatKwanza(unspentAmount)} não gasto)
                     </span>
                   )}
@@ -274,6 +335,7 @@ export const MonthlyPlanningView: React.FC = () => {
                         name: exp.name,
                         plannedAmount,
                         currentRealized: realizedAmount,
+                        accountId: exp.accountId,
                       });
                       return;
                     }
@@ -309,11 +371,17 @@ export const MonthlyPlanningView: React.FC = () => {
             >
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-red-950">Amortização Dívida: {debt.name}</span>
-                  <span className="text-xs text-red-700 ml-2">(Credor: {debt.creditor})</span>
+                  <span className="text-xs text-red-700">(Credor: {debt.creditor})</span>
+                  {getAccountName(debt.accountId) && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      <Landmark className="w-2.5 h-2.5" />
+                      {getAccountName(debt.accountId)}
+                    </span>
+                  )}
                   {unspentAmount > 0 && (
-                    <span className="text-xs font-bold text-emerald-600 ml-2">
+                    <span className="text-xs font-bold text-emerald-600">
                       (+{formatKwanza(unspentAmount)} não utilizado)
                     </span>
                   )}
@@ -332,6 +400,7 @@ export const MonthlyPlanningView: React.FC = () => {
                         name: `Dívida: ${debt.name}`,
                         plannedAmount: plannedPayment,
                         currentRealized: realizedPayment,
+                        accountId: debt.accountId,
                       });
                       return;
                     }
@@ -367,15 +436,21 @@ export const MonthlyPlanningView: React.FC = () => {
             >
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-purple-900">
                     Alocação Meta: {goal.name}
                   </span>
-                  <span className="text-xs text-purple-600 ml-2">
+                  <span className="text-xs text-purple-600">
                     (Acumulado após aporte: {formatKwanza(accumulatedAfter)} de {formatKwanza(goal.targetAmount)})
                   </span>
+                  {getAccountName(goal.accountId) && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      <Landmark className="w-2.5 h-2.5" />
+                      {getAccountName(goal.accountId)}
+                    </span>
+                  )}
                   {unspentAmount > 0 && (
-                    <span className="text-xs font-bold text-emerald-600 ml-2">
+                    <span className="text-xs font-bold text-emerald-600">
                       (+{formatKwanza(unspentAmount)} libertados)
                     </span>
                   )}
@@ -394,6 +469,7 @@ export const MonthlyPlanningView: React.FC = () => {
                         name: `Meta: ${goal.name}`,
                         plannedAmount: plannedContribution,
                         currentRealized: realizedContribution,
+                        accountId: goal.accountId,
                       });
                       return;
                     }
@@ -422,37 +498,81 @@ export const MonthlyPlanningView: React.FC = () => {
           ))}
 
           {/* 5. Fundo de Emergência */}
-          {mb.emergencyFundContribution > 0 && (
-            <div className="px-6 py-3.5 flex items-center justify-between text-sm bg-teal-50/30 hover:bg-teal-50/60 transition">
+          {mb.emergencyFundPlannedContribution > 0 && (
+            <div className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm bg-teal-50/30 hover:bg-teal-50/60 transition">
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-600" />
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-teal-900">Fundo de Emergência</span>
-                  <span className="text-xs text-teal-600 ml-2">
+                  <span className="text-xs text-teal-600">
                     (Saldo reserva: {formatKwanza(mb.emergencyFundBalanceAfter)})
                   </span>
+                  {getAccountName(state.emergencyFund.accountId) && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      <Landmark className="w-2.5 h-2.5" />
+                      {getAccountName(state.emergencyFund.accountId)}
+                    </span>
+                  )}
                 </div>
               </div>
-              <span className="font-bold text-teal-800">
-                -{formatKwanza(mb.emergencyFundContribution)}
-              </span>
+              <div className="flex items-center gap-4 justify-between sm:justify-end">
+                <select
+                  value={mb.emergencyFundStatus}
+                  onChange={(e) => {
+                    const newStatus = e.target.value as ExecutionStatus;
+                    if (newStatus === 'parcial') {
+                      setPartialItem({
+                        id: 'emergency-fund',
+                        type: 'emergency',
+                        name: 'Fundo de Emergência',
+                        plannedAmount: mb.emergencyFundPlannedContribution,
+                        currentRealized: mb.emergencyFundContribution,
+                        accountId: state.emergencyFund.accountId,
+                      });
+                      return;
+                    }
+                    setEmergencyExecution(selectedMonth, newStatus);
+                  }}
+                  className="px-2 py-1 rounded-lg border text-xs font-semibold bg-white cursor-pointer"
+                >
+                  <option value="prevista">Prevista</option>
+                  <option value="realizada">Realizada</option>
+                  <option value="parcial">Realizada parcialmente</option>
+                  <option value="nao_realizada">Não realizada</option>
+                </select>
+                <div className="text-right min-w-[100px]">
+                  <span className="font-bold text-teal-800 block">
+                    -{formatKwanza(mb.emergencyFundContribution)}
+                  </span>
+                  {mb.emergencyFundStatus !== 'realizada' && (
+                    <span className="text-[10px] text-slate-400">
+                      previsto: {formatKwanza(mb.emergencyFundPlannedContribution)}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
           {/* Totais Finais da Linha de Saldo */}
           <div className="px-6 py-5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-base">
             <div>
-              <span className="font-bold block text-sm sm:text-base">Saldo Final Acumulado</span>
+              <span className="font-bold block text-sm sm:text-base">
+                Saldo Realizado em Caixa (Pessoal)
+              </span>
               <span className="text-xs text-slate-400 block mt-0.5">
-                Saldo Inicial ({formatKwanza(mb.initialBalance)}) + Rendimentos ({formatKwanza(mb.totalIncome)}) - Saídas Realizadas ({formatKwanza(mb.totalRealizedOutflows)})
+                Caixa Inicial ({formatKwanza(mb.realizedFinalBalance - mb.realizedNetCashFlow)}) + Recebido ({formatKwanza(mb.totalRealizedIncome)}) - Saídas Realizadas ({formatKwanza(mb.totalRealizedOutflows)})
+              </span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">
+                Projeção Orçamental Total do Mês: {formatKwanza(mb.finalBalance)}
               </span>
             </div>
             <span
               className={`text-2xl font-black ${
-                mb.finalBalance < 0 ? 'text-red-400' : 'text-emerald-400'
+                mb.realizedFinalBalance < 0 ? 'text-red-400' : 'text-emerald-400'
               }`}
             >
-              {formatKwanza(mb.finalBalance)}
+              {formatKwanza(mb.realizedFinalBalance)}
             </span>
           </div>
         </div>
@@ -471,21 +591,55 @@ export const MonthlyPlanningView: React.FC = () => {
           onClose={() => setPartialItem(null)}
           itemName={partialItem.name}
           itemTypeLabel={
-            partialItem.type === 'expense'
+            partialItem.type === 'income'
+              ? 'Rendimento'
+              : partialItem.type === 'expense'
               ? 'Despesa'
               : partialItem.type === 'debt'
               ? 'Dívida'
+              : partialItem.type === 'emergency'
+              ? 'Fundo de Emergência'
               : 'Meta Financeira'
           }
           plannedAmount={partialItem.plannedAmount}
           initialRealizedAmount={partialItem.currentRealized}
-          onConfirm={(realizedAmount) => {
-            if (partialItem.type === 'expense') {
-              setExpenseExecution(partialItem.id, selectedMonth, 'parcial', realizedAmount);
+          initialAccountId={partialItem.accountId}
+          showAccountSelect={true}
+          onConfirm={(realizedAmount, selectedAccId) => {
+            if (partialItem.type === 'income') {
+              setIncomeExecution(
+                partialItem.id,
+                selectedMonth,
+                'parcial',
+                realizedAmount,
+                selectedAccId
+              );
+            } else if (partialItem.type === 'expense') {
+              setExpenseExecution(
+                partialItem.id,
+                selectedMonth,
+                'parcial',
+                realizedAmount,
+                selectedAccId
+              );
             } else if (partialItem.type === 'debt') {
-              setDebtExecution(partialItem.id, selectedMonth, 'parcial', realizedAmount);
+              setDebtExecution(
+                partialItem.id,
+                selectedMonth,
+                'parcial',
+                realizedAmount,
+                selectedAccId
+              );
             } else if (partialItem.type === 'goal') {
-              setGoalExecution(partialItem.id, selectedMonth, 'parcial', realizedAmount);
+              setGoalExecution(
+                partialItem.id,
+                selectedMonth,
+                'parcial',
+                realizedAmount,
+                selectedAccId
+              );
+            } else if (partialItem.type === 'emergency') {
+              setEmergencyExecution(selectedMonth, 'parcial', realizedAmount, selectedAccId);
             }
             setPartialItem(null);
           }}

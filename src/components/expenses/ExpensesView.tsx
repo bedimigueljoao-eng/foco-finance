@@ -12,6 +12,7 @@ import {
   Sparkles,
   ArrowRight,
   Target,
+  Landmark,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { Expense, ExpenseCategory, ExpenseRecurrence, ExecutionStatus, Priority } from '../../types/finance';
@@ -51,6 +52,7 @@ export const ExpensesView: React.FC = () => {
     name: string;
     plannedAmount: number;
     currentRealized?: number;
+    accountId?: string;
   } | null>(null);
   const [filterRecurrence, setFilterRecurrence] = useState<string>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -64,6 +66,7 @@ export const ExpensesView: React.FC = () => {
   const [endMonth, setEndMonth] = useState('');
   const [paymentDay, setPaymentDay] = useState<number | undefined>(undefined);
   const [priority, setPriority] = useState<Priority>('high');
+  const [accountId, setAccountId] = useState('');
   const [notes, setNotes] = useState('');
 
   const openAddModal = () => {
@@ -76,6 +79,7 @@ export const ExpensesView: React.FC = () => {
     setEndMonth('');
     setPaymentDay(undefined);
     setPriority('high');
+    setAccountId(state.accounts[0]?.id || '');
     setNotes('');
     setIsModalOpen(true);
   };
@@ -90,6 +94,7 @@ export const ExpensesView: React.FC = () => {
     setEndMonth(exp.endMonth || '');
     setPaymentDay(exp.paymentDay);
     setPriority(exp.priority);
+    setAccountId(exp.accountId || '');
     setNotes(exp.notes || '');
     setIsModalOpen(true);
   };
@@ -108,6 +113,7 @@ export const ExpensesView: React.FC = () => {
       paymentDay: paymentDay ? Number(paymentDay) : undefined,
       priority,
       isPaused: false,
+      accountId: accountId || undefined,
       notes: notes.trim() || undefined,
     };
 
@@ -310,6 +316,16 @@ export const ExpensesView: React.FC = () => {
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${priorityConfig.color}`}>
                       {priorityConfig.label}
                     </span>
+
+                    {(() => {
+                      const acc = state.accounts.find((a) => a.id === goal.accountId);
+                      return acc ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
+                          <Landmark className="w-3 h-3 text-blue-600" />
+                          {acc.name}
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-purple-700/80 flex-wrap">
@@ -342,6 +358,7 @@ export const ExpensesView: React.FC = () => {
                             name: `Aporte Meta: ${goal.name}`,
                             plannedAmount: plannedContribution,
                             currentRealized: realizedContribution,
+                            accountId: goal.accountId,
                           });
                           return;
                         }
@@ -418,6 +435,22 @@ export const ExpensesView: React.FC = () => {
                       {priorityConfig.label}
                     </span>
 
+                    {(() => {
+                      const acc = state.accounts.find((a) => a.id === exp.accountId);
+                      return acc ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                          <Landmark className="w-3 h-3 text-blue-600" />
+                          {acc.name}
+                        </span>
+                      ) : null;
+                    })()}
+
+                    {exp.subAccountId && exp.subAccountName && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Subconta: {exp.subAccountName}
+                      </span>
+                    )}
+
                     {exp.isPaused && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
                         Suspensa
@@ -455,6 +488,7 @@ export const ExpensesView: React.FC = () => {
                             name: exp.name,
                             plannedAmount,
                             currentRealized: realizedAmount,
+                            accountId: exp.accountId,
                           });
                           return;
                         }
@@ -604,8 +638,8 @@ export const ExpensesView: React.FC = () => {
               </label>
               <input
                 type="number"
-                min="0"
-                step="100"
+                min="1"
+                step="1"
                 required
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
@@ -697,6 +731,26 @@ export const ExpensesView: React.FC = () => {
             </div>
           )}
 
+          {state.accounts.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Conta / Banco de Saída (De onde sai o pagamento)
+              </label>
+              <select
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+              >
+                <option value="">Sem conta específica</option>
+                {state.accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Observações
@@ -762,11 +816,13 @@ export const ExpensesView: React.FC = () => {
           itemTypeLabel={partialPaymentItem.type === 'expense' ? 'Despesa' : 'Meta Financeira'}
           plannedAmount={partialPaymentItem.plannedAmount}
           initialRealizedAmount={partialPaymentItem.currentRealized}
-          onConfirm={(realizedAmount) => {
+          initialAccountId={partialPaymentItem.accountId}
+          showAccountSelect={true}
+          onConfirm={(realizedAmount, selectedAccId) => {
             if (partialPaymentItem.type === 'expense') {
-              setExpenseExecution(partialPaymentItem.id, selectedMonth, 'parcial', realizedAmount);
+              setExpenseExecution(partialPaymentItem.id, selectedMonth, 'parcial', realizedAmount, selectedAccId);
             } else {
-              setGoalExecution(partialPaymentItem.id, selectedMonth, 'parcial', realizedAmount);
+              setGoalExecution(partialPaymentItem.id, selectedMonth, 'parcial', realizedAmount, selectedAccId);
             }
             setPartialPaymentItem(null);
           }}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, TrendingUp, AlertCircle } from 'lucide-react';
+import { Menu, TrendingUp, AlertCircle, Sun, Moon, Lock } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { MonthSelector } from '../common/MonthSelector';
 import { PWAInstallButton } from '../common/PWAInstallButton';
@@ -10,37 +10,42 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
-  const { selectedMonth, setSelectedMonth, currentMonthBreakdown } = useFinance();
+  const {
+    selectedMonth,
+    setSelectedMonth,
+    executiveSummary,
+    currentMonthBreakdown,
+    theme,
+    toggleTheme,
+    state,
+    lockApp,
+  } = useFinance();
 
-  const hasDeficit = currentMonthBreakdown.isDeficit;
+  const hasDeficit = executiveSummary.personalCashAvailable < 0 || currentMonthBreakdown.isDeficit;
 
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-8 py-3.5 transition-all">
-      <div className="flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-8 py-3.5 transition-all">
+      <div className="flex items-center justify-between gap-3">
         {/* Left: Mobile Menu button & Month Selector */}
         <div className="flex items-center gap-3">
           <button
             onClick={onToggleMobileMenu}
-            className="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition"
+            className="lg:hidden p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition"
             aria-label="Abrir menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <MonthSelector
-            currentMonth={selectedMonth}
-            onChangeMonth={setSelectedMonth}
-          />
+          <MonthSelector currentMonth={selectedMonth} onChangeMonth={setSelectedMonth} />
         </div>
 
-        {/* Right: Quick KPIs & PWA Install */}
-        <div className="flex items-center gap-3">
-          {/* Quick Balance Status pill */}
+        {/* Right: Quick KPIs, Theme Toggle, PIN Lock & PWA Install */}
+        <div className="flex items-center gap-2.5">
           <div
             className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold ${
               hasDeficit
-                ? 'bg-red-50 text-red-700 border-red-200'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900'
             }`}
           >
             {hasDeficit ? (
@@ -49,14 +54,31 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
             )}
             <span>
-              Saldo:{' '}
+              Caixa Real:{' '}
               <strong className="font-bold">
-                {formatKwanza(currentMonthBreakdown.finalBalance)}
+                {formatKwanza(executiveSummary.personalCashAvailable)}
               </strong>
             </span>
           </div>
 
-          {/* PWA Install Button */}
+          <button
+            onClick={toggleTheme}
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+            title={theme === 'dark' ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro'}
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          {state.security?.pinEnabled && (
+            <button
+              onClick={lockApp}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+              title="Bloquear aplicação com PIN"
+            >
+              <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            </button>
+          )}
+
           <PWAInstallButton />
         </div>
       </div>

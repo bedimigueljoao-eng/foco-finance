@@ -19,11 +19,12 @@ import {
   formatKwanza,
   formatMonthShort,
   formatMonthYear,
+  roundKz,
 } from '../../utils/formatters';
 import { exportSimulationToCSV } from '../../services/storage';
 
 export const SimulatorView: React.FC = () => {
-  const { state, selectedMonth, getSimulation } = useFinance();
+  const { selectedMonth, currentMonthBreakdown, getSimulation } = useFinance();
 
   const [horizonMonths, setHorizonMonths] = useState<number>(12);
   const [extraIncomeBonus, setExtraIncomeBonus] = useState<number>(0);
@@ -48,11 +49,15 @@ export const SimulatorView: React.FC = () => {
         ? monthData.totalRealizedDebtPayments
         : monthData.totalPlannedDebtPayments;
 
-    const adjustedIncome = monthData.totalIncome + extraIncomeBonus;
-    const adjustedExpenses = baseExpenses * (1 - expenseReductionPercent / 100);
-    const adjustedGoals = baseGoals + extraMonthlySavings;
+    const adjustedIncome = roundKz(monthData.totalIncome + extraIncomeBonus);
+    const adjustedExpenses = roundKz(baseExpenses * (1 - expenseReductionPercent / 100));
+    const adjustedGoals = roundKz(baseGoals + extraMonthlySavings);
     const netFlow =
-      adjustedIncome - adjustedExpenses - adjustedGoals - baseDebts - monthData.emergencyFundContribution;
+      adjustedIncome -
+      adjustedExpenses -
+      adjustedGoals -
+      baseDebts -
+      monthData.emergencyFundContribution;
 
     return {
       ...monthData,
@@ -67,8 +72,8 @@ export const SimulatorView: React.FC = () => {
     };
   });
 
-  // Re-chain balances for scenario
-  let runningBal = state.initialBaselineBalance;
+  // Re-chain balances for scenario starting from currentMonthBreakdown.initialBalance
+  let runningBal = currentMonthBreakdown.initialBalance;
   const simulatedMonths = simulation.map((m) => {
     const finalBal = runningBal + m.netCashFlow;
     const item = {

@@ -28,6 +28,7 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
     'goal' | 'emergency' | 'debt' | 'future_expense' | 'available_buffer'
   >('goal');
   const [targetId, setTargetId] = useState<string>('');
+  const [accountId, setAccountId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -56,6 +57,7 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
       targetType,
       targetId: targetId || undefined,
       targetName,
+      accountId: accountId || undefined,
       notes: notes.trim() || undefined,
     });
 
@@ -142,9 +144,9 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
                 </label>
                 <input
                   type="number"
-                  min="500"
+                  min="1"
                   max={availableToAllocate}
-                  step="500"
+                  step="1"
                   required
                   value={allocationAmount}
                   onChange={(e) => setAllocationAmount(Number(e.target.value))}
@@ -206,6 +208,26 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
                   {state.debts.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name} — Credor: {d.creditor} (Saldo Restante: {formatKwanza(d.remainingAmount)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {state.accounts.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Conta / Banco (Opcional)
+                </label>
+                <select
+                  value={accountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+                >
+                  <option value="">Sem conta específica</option>
+                  {state.accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
                     </option>
                   ))}
                 </select>
