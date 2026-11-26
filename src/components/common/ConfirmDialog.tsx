@@ -26,22 +26,24 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
       <div className="space-y-4">
-        <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+        <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
           <div
             className={`p-2 rounded-xl shrink-0 ${
-              isDestructive ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'
+              isDestructive
+                ? 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400'
+                : 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
             }`}
           >
             <AlertTriangle className="w-5 h-5" />
           </div>
-          <p className="text-sm text-slate-700 leading-relaxed pt-1">{message}</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed pt-0.5">{message}</p>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+        <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+            className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 sm:bg-transparent hover:bg-slate-200 sm:hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
           >
             {cancelText}
           </button>
@@ -51,7 +53,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               onConfirm();
               onClose();
             }}
-            className={`px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs transition cursor-pointer ${
+            className={`min-h-[44px] px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs transition cursor-pointer ${
               isDestructive ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
             }`}
           >

@@ -166,15 +166,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
   const mr = state.migrationReport;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 sm:space-y-7">
       {/* Migration Diagnostics Notice (if migrated from v1/v2) */}
       {mr && (
-        <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-950 dark:text-blue-100 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-950 dark:text-blue-100 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
             <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-            <div>
+            <div className="min-w-0">
               <strong className="block">
-                Dados migrados da versão v{mr.migratedFromVersion} para FocoFinance 2.0 (Snapshot guardado: {mr.snapshotKey})
+                Dados migrados da versão v{mr.migratedFromVersion} para FocoFinance 2.0 (Snapshot: {mr.snapshotKey})
               </strong>
               <p className="mt-0.5 text-blue-800 dark:text-blue-200">
                 Preservados: {mr.preservedCounts.incomes} rendimento(s), {mr.preservedCounts.expenses} despesa(s), {mr.preservedCounts.goals} meta(s), {mr.preservedCounts.debts} dívida(s).
@@ -197,7 +197,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
           </div>
           <button
             onClick={dismissMigrationReport}
-            className="p-1 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900 cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900 cursor-pointer shrink-0"
             title="Fechar aviso"
           >
             <X className="w-4 h-4" />
@@ -209,51 +209,63 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
       <AlertBanner />
 
       {/* Executive Hero Summary */}
-      <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6 md:p-8 shadow-xl border border-slate-800">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold border border-blue-500/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Dashboard Executivo • {formatMonthYear(state.selectedMonth)}</span>
+      <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-5 sm:p-6 md:p-8 shadow-xl border border-slate-800">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-blue-300 text-xs font-semibold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Dashboard Executivo · {formatMonthYear(state.selectedMonth)}</span>
             </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-              Património Líquido Pessoal: {formatKwanza(executiveSummary.personalNetWorth)}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Caixa Pessoal Real:{' '}
-              <strong className={executiveSummary.personalCashAvailable < 0 ? 'text-red-400' : 'text-emerald-400'}>
-                {formatKwanza(executiveSummary.personalCashAvailable)}
-              </strong>{' '}
-              • Previsão Orçamentada Fim do Mês:{' '}
-              <strong className="text-blue-300">{formatKwanza(currentMonthBreakdown.finalBalance)}</strong>{' '}
-              • Custódia de Terceiros (Separada):{' '}
-              <strong className="text-amber-300">{formatKwanza(executiveSummary.thirdPartyCustodyTotal)}</strong>
-            </p>
+
+            <div>
+              <span className="text-xs text-slate-400 block font-medium">
+                Património Líquido Pessoal
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums mt-0.5">
+                {formatKwanza(executiveSummary.personalNetWorth)}
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 pt-1">
+              <span>
+                Previsão fim do mês:{' '}
+                <strong className="text-blue-300 tabular-nums">
+                  {formatKwanza(currentMonthBreakdown.finalBalance)}
+                </strong>
+              </span>
+              <span className="text-slate-600 hidden sm:inline">•</span>
+              <span>
+                Terceiros (isolado):{' '}
+                <strong className="text-amber-300 tabular-nums">
+                  {formatKwanza(executiveSummary.thirdPartyCustodyTotal)}
+                </strong>
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 shrink-0">
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm">
               <span className="text-[10px] text-slate-300 uppercase tracking-wider font-semibold block">
                 Caixa Pessoal Real
               </span>
               <span
-                className={`text-xl font-black tracking-tight block mt-0.5 ${
+                className={`text-lg sm:text-xl font-black tracking-tight block mt-0.5 tabular-nums ${
                   executiveSummary.personalCashAvailable < 0 ? 'text-red-400' : 'text-emerald-400'
                 }`}
               >
                 {formatKwanza(executiveSummary.personalCashAvailable)}
               </span>
-              <span className="text-[10px] text-slate-400">Sem valores previstos</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Disponível real</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm">
               <span className="text-[10px] text-slate-300 uppercase tracking-wider font-semibold block">
                 Dinheiro Sob Gestão
               </span>
-              <span className="text-xl font-black tracking-tight text-white block mt-0.5">
+              <span className="text-lg sm:text-xl font-black tracking-tight text-white block mt-0.5 tabular-nums">
                 {formatKwanza(executiveSummary.physicalCashUnderManagement)}
               </span>
-              <span className="text-[10px] text-amber-300">Pessoal + Terceiros disp.</span>
+              <span className="text-[11px] text-amber-300/90 block mt-0.5">Pessoal + Terceiros</span>
             </div>
           </div>
         </div>
@@ -261,219 +273,222 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
 
       {/* SECÇÃO 1: FINANÇAS PESSOAIS */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-0.5">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             1. Finanças Pessoais (Património Próprio)
           </h3>
-          <span className="text-[11px] text-slate-400">
-            Folga livre após obrigações previstas: <strong className="text-slate-700 dark:text-slate-200">{formatKwanza(currentMonthBreakdown.availablePersonalMoney)}</strong>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Folga livre prevista:{' '}
+            <strong className="text-slate-800 dark:text-slate-200 tabular-nums">
+              {formatKwanza(currentMonthBreakdown.availablePersonalMoney)}
+            </strong>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           <div
             onClick={() => onNavigateTab('incomes')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-emerald-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-emerald-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Rendimento do Mês</span>
-              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600">
-                <TrendingUp className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Rendimento Real</span>
+              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 shrink-0">
+                <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
               {formatKwanza(currentMonthBreakdown.totalRealizedIncome)}
             </p>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Recebido real (Previsto: {formatKwanza(currentMonthBreakdown.totalIncome)})
+            <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block truncate tabular-nums">
+              Previsto: {formatKwanza(currentMonthBreakdown.totalIncome)}
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('expenses')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Saídas Previstas</span>
-              <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600">
-                <Receipt className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Saídas Previstas</span>
+              <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 shrink-0">
+                <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
               {formatKwanza(currentMonthBreakdown.totalPlannedOutflows)}
             </p>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Despesas + Metas + Dívidas + Reserva
+            <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block truncate">
+              Despesas + Metas + Dívidas
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('expenses')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Despesas Realizadas</span>
-              <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600">
-                <CheckCircle2 className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Despesas Pagas</span>
+              <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-indigo-900 dark:text-indigo-300 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-indigo-900 dark:text-indigo-300 tracking-tight tabular-nums">
               {formatKwanza(currentMonthBreakdown.totalRealizedExpenses)}
             </p>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Confirmadas pagas em consumo
+            <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block truncate">
+              Consumo confirmado no mês
             </span>
           </div>
 
           <div
             onClick={() => setIsUnspentModalOpen(true)}
-            className="bg-emerald-50/30 dark:bg-emerald-950/20 p-4.5 rounded-2xl border border-emerald-200/90 dark:border-emerald-900/60 shadow-xs hover:border-emerald-400 transition cursor-pointer"
+            className="bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 sm:p-4.5 rounded-2xl border border-emerald-200/90 dark:border-emerald-900/60 shadow-xs hover:border-emerald-400 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300 mb-2">
-              <span className="text-xs font-bold">Saldo Não Utilizado</span>
-              <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">
-                <Sparkles className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-emerald-800 dark:text-emerald-300 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-bold leading-tight">Não Utilizado</span>
+              <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-emerald-700 dark:text-emerald-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400 tracking-tight tabular-nums">
               {formatKwanza(currentMonthBreakdown.netMonthUnspentAvailable)}
             </p>
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 flex items-center justify-between">
-              <span>Libertado no mês</span>
+            <span className="text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 flex items-center justify-between">
+              <span>Libertado</span>
               <span className="underline">Alocar &rarr;</span>
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('planning')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Saldo Previsto Fim Mês</span>
-              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600">
-                <Wallet className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Previsto Fim Mês</span>
+              <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 shrink-0">
+                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
             <p
-              className={`text-xl font-black tracking-tight tabular-nums ${
+              className={`text-base sm:text-xl font-black tracking-tight tabular-nums ${
                 currentMonthBreakdown.finalBalance < 0 ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'
               }`}
             >
               {formatKwanza(currentMonthBreakdown.finalBalance)}
             </p>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Se todo o orçamento ocorrer
+            <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block truncate">
+              Saldo orçamental previsto
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('subaccounts')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Subcontas (Objetivos)</span>
-              <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600">
-                <Layers className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Subcontas</span>
+              <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 shrink-0">
+                <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-indigo-700 dark:text-indigo-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-indigo-700 dark:text-indigo-400 tracking-tight tabular-nums">
               {formatKwanza(executiveSummary.subAccountsTotal)}
             </p>
-            <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-1 block">
+            <span className="text-[10px] sm:text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-1 block truncate">
               {(state.subAccounts || []).length} subconta(s) pessoais
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('emergency')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-teal-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-teal-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Fundo de Emergência</span>
-              <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600">
-                <ShieldCheck className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Emergência</span>
+              <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-teal-800 dark:text-teal-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-teal-800 dark:text-teal-400 tracking-tight tabular-nums">
               {formatKwanza(executiveSummary.emergencyFundBalance)}
             </p>
-            <span className="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1 block">
-              Reserva própria (transferência interna)
+            <span className="text-[10px] sm:text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1 block truncate">
+              Reserva própria
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('goals')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-purple-300 transition cursor-pointer"
+            className="bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-purple-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Metas Financeiras</span>
-              <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600">
-                <PiggyBank className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Metas</span>
+              <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 shrink-0">
+                <PiggyBank className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-purple-800 dark:text-purple-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-purple-800 dark:text-purple-400 tracking-tight tabular-nums">
               {formatKwanza(executiveSummary.goalsAccumulatedTotal)}
             </p>
-            <span className="text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1 block">
+            <span className="text-[10px] sm:text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1 block truncate">
               {state.goals.length} meta(s) definidas
             </span>
           </div>
 
           <div
             onClick={() => onNavigateTab('debts')}
-            className="bg-white dark:bg-slate-900 p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-red-300 transition cursor-pointer"
+            className="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 p-3.5 sm:p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-red-300 transition cursor-pointer active:scale-[0.99]"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-              <span className="text-xs font-semibold">Dívidas & Passivos</span>
-              <div className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600">
-                <CreditCard className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight">Dívidas & Passivos</span>
+              <div className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-600 shrink-0">
+                <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
             </div>
-            <p className="text-xl font-black text-red-600 dark:text-red-400 tracking-tight tabular-nums">
+            <p className="text-base sm:text-xl font-black text-red-600 dark:text-red-400 tracking-tight tabular-nums">
               {formatKwanza(executiveSummary.personalLiabilitiesTotal)}
             </p>
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Dívidas ({formatKwanza(executiveSummary.personalDebtsTotal)}) + Emp. Rec. ({formatKwanza(executiveSummary.receivedLoansOwedTotal)})
+            <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block truncate tabular-nums">
+              Dívidas ({formatKwanza(executiveSummary.personalDebtsTotal)}) · Emp. Rec. ({formatKwanza(executiveSummary.receivedLoansOwedTotal)})
             </span>
           </div>
         </div>
       </section>
 
       {/* SECÇÃO 2 & 3: O DINHEIRO DOS OUTROS (CARTÃO RESUMO) + EMPRÉSTIMOS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* O Dinheiro dos Outros — Strictly summary card with total sum of all people */}
         <section
           onClick={() => onNavigateTab('third_parties')}
-          className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-amber-200/80 dark:border-amber-900/50 shadow-xs hover:border-amber-400 transition cursor-pointer space-y-4"
+          className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-amber-200/80 dark:border-amber-900/50 shadow-xs hover:border-amber-400 transition cursor-pointer space-y-4"
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 shrink-0">
                 <Users className="w-5 h-5" />
               </div>
-              <div>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white truncate">
                   2. O Dinheiro dos Outros
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Somatório total de todas as pessoas (isolado do seu património)
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Somatório total isolado do seu património
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-slate-400" />
+            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
           </div>
 
-          <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 flex items-baseline justify-between gap-3">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
                 Somatório Total ({state.thirdPartyPeople.length} pessoa{state.thirdPartyPeople.length === 1 ? '' : 's'})
               </span>
-              <span className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums">
                 {formatKwanza(thirdPartySummary.totalThirdPartyCustody)}
               </span>
             </div>
-            <div className="text-right text-[11px] space-y-0.5 tabular-nums">
+            <div className="sm:text-right text-[11px] flex sm:block items-center gap-3 tabular-nums">
               <span className="block text-emerald-700 dark:text-emerald-400 font-bold">
                 Disp.: {formatKwanza(thirdPartySummary.totalThirdPartyAvailableToReturn)}
               </span>
@@ -486,14 +501,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
           </div>
 
           {thirdPartySummary.people.length > 0 ? (
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-1.5 pt-0.5">
               {thirdPartySummary.people.slice(0, 4).map((ps) => (
                 <div
                   key={ps.person.id}
-                  className="flex items-center justify-between text-xs px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40"
+                  className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/40"
                 >
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{ps.person.name}</span>
-                  <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                    {ps.person.name}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                     {formatKwanza(ps.custodyBalance)}{' '}
                     <span className="text-[10px] font-normal text-slate-400">
                       (disp. {formatKwanza(ps.availableForReturn)})
@@ -515,47 +532,53 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
         {/* Empréstimos */}
         <section
           onClick={() => onNavigateTab('loans')}
-          className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-400 transition cursor-pointer space-y-4"
+          className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-400 transition cursor-pointer space-y-4"
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 shrink-0">
                 <HandCoins className="w-5 h-5" />
               </div>
-              <div>
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  3. Empréstimos (Concedidos & Recebidos)
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white truncate">
+                  3. Empréstimos
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Separação entre capital próprio, terceiros e passivos
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Concedidos (próprio/terceiros) e passivos recebidos
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-slate-400" />
+            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
           </div>
 
-          <div className="grid grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30">
-              <span className="text-blue-700 dark:text-blue-300 block text-[11px]">A Receber (Pessoal)</span>
-              <span className="text-base font-black text-blue-700 dark:text-blue-400 tabular-nums">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
+            <div className="p-3 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 flex items-center justify-between sm:block">
+              <span className="text-blue-700 dark:text-blue-300 text-[11px] font-medium">
+                A Receber (Pessoal)
+              </span>
+              <span className="text-sm sm:text-base font-black text-blue-700 dark:text-blue-400 tabular-nums sm:block sm:mt-0.5">
                 {formatKwanza(loansSummary.personalGrantedReceivable)}
               </span>
             </div>
-            <div className="p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30">
-              <span className="text-amber-700 dark:text-amber-300 block text-[11px]">A Receber (Terc.)</span>
-              <span className="text-base font-black text-amber-700 dark:text-amber-400 tabular-nums">
+            <div className="p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 flex items-center justify-between sm:block">
+              <span className="text-amber-700 dark:text-amber-300 text-[11px] font-medium">
+                A Receber (Terceiros)
+              </span>
+              <span className="text-sm sm:text-base font-black text-amber-700 dark:text-amber-400 tabular-nums sm:block sm:mt-0.5">
                 {formatKwanza(loansSummary.thirdPartyFundedReceivable)}
               </span>
             </div>
-            <div className="p-3 rounded-2xl bg-red-50/60 dark:bg-red-950/30">
-              <span className="text-red-700 dark:text-red-300 block text-[11px]">Recebidos a Pagar</span>
-              <span className="text-base font-black text-red-600 dark:text-red-400 tabular-nums">
+            <div className="p-3 rounded-2xl bg-red-50/60 dark:bg-red-950/30 flex items-center justify-between sm:block">
+              <span className="text-red-700 dark:text-red-300 text-[11px] font-medium">
+                Recebidos a Pagar
+              </span>
+              <span className="text-sm sm:text-base font-black text-red-600 dark:text-red-400 tabular-nums sm:block sm:mt-0.5">
                 {formatKwanza(loansSummary.totalReceivedOwed)}
               </span>
             </div>
           </div>
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 pt-1 flex-wrap">
             <span>{loansSummary.grantedActiveCount} concedido(s) em aberto</span>
             <span>{loansSummary.receivedActiveCount} recebido(s) por liquidar</span>
           </div>
@@ -563,24 +586,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
       </div>
 
       {/* SECÇÃO 4: NOS BANCOS (AGRUPADO POR BANCO COM NOMES E SALDOS DAS PESSOAS) */}
-      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 shrink-0">
               <Landmark className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                4. Nos Bancos (Pessoas e Saldos por Banco)
+              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                4. Nos Bancos (Pessoas & Saldos)
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Veja agrupado em cada banco quem lá tem dinheiro e o respectivo saldo
+                Saldos agrupados por banco e titularidade
               </p>
             </div>
           </div>
           <button
             onClick={() => onNavigateTab('accounts')}
-            className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+            className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto py-1"
           >
             <span>Gerir Contas & Transferir</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -592,19 +615,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
             Nenhuma conta configurada. Crie bancos e locais em «Contas & Bancos».
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {accountsSummary.accounts.map((accSum) => (
               <div
                 key={accSum.account.id}
                 onClick={() => onNavigateTab('accounts', accSum.account.id)}
                 className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 hover:border-blue-400 transition cursor-pointer space-y-2.5 flex flex-col justify-between"
               >
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
                       {accSum.account.name}
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700 shrink-0">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                       {ACCOUNT_TYPE_LABELS[accSum.account.type].split(' ')[0]}
                     </span>
                   </div>
@@ -645,25 +668,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
       </section>
 
       {/* Gráficos Principais */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Distribuição do Dinheiro</h3>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Distribuição do Dinheiro
+              </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Orçamento e execução em {formatMonthYear(state.selectedMonth)}
               </p>
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-64 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={categoryPieData}
                   cx="50%"
-                  cy="50%"
-                  innerRadius={65}
-                  outerRadius={95}
+                  cy="45%"
+                  innerRadius={52}
+                  outerRadius={78}
                   paddingAngle={3}
                   dataKey="value"
                 >
@@ -679,10 +704,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
                 </Pie>
                 <Tooltip
                   formatter={(value: any) => [formatKwanza(Number(value)), 'Valor']}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
+                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+                  wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }}
                   layout="horizontal"
                   verticalAlign="bottom"
                   align="center"
@@ -692,18 +717,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Evolução do Saldo Previsto</h3>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Evolução do Saldo Previsto
+              </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Saldo transportado mês a mês nos próximos 12 meses
+                Saldo transportado nos próximos 12 meses
               </p>
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-60 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={timelineData}>
+              <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorSaldo" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
@@ -711,17 +738,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} />
                 <YAxis
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={10}
                   tickFormatter={(val) =>
                     Math.abs(val) >= 1000 ? `${Math.round(val / 1000)}k` : `${val}`
                   }
                 />
                 <Tooltip
                   formatter={(value: any) => [formatKwanza(Number(value)), 'Saldo Previsto']}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
+                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
                 />
                 <Area
                   type="monotone"
@@ -737,18 +764,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Poupanças & Fundo de Emergência</h3>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Poupanças & Fundo de Emergência
+              </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Evolução acumulada da reserva de segurança vs metas financeiras
+                Reserva de segurança vs metas financeiras
               </p>
             </div>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-60 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={timelineData}>
+              <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorEF" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0d9488" stopOpacity={0.4} />
@@ -760,17 +789,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} />
                 <YAxis
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={10}
                   tickFormatter={(val) =>
                     Math.abs(val) >= 1000 ? `${Math.round(val / 1000)}k` : `${val}`
                   }
                 />
                 <Tooltip
                   formatter={(value: any, name: any) => [formatKwanza(Number(value)), String(name)]}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
+                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
                 <Area
@@ -794,29 +823,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-white dark:bg-slate-900 p-4.5 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Previsto vs Realizado de Despesas</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Controlo de desvios e valores não utilizados</p>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Previsto vs Realizado
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Despesas previstas e executadas
+              </p>
             </div>
             <button
               onClick={() => onNavigateTab('expenses')}
-              className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer shrink-0"
             >
-              <span>Gerir Despesas</span>
+              <span>Despesas</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="h-72 w-full">
+          <div className="h-60 sm:h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={expensesWithRealized.slice(0, 7)}>
+              <BarChart
+                data={expensesWithRealized.slice(0, 6)}
+                margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickFormatter={(val) => `${Math.round(val / 1000)}k`} />
+                <YAxis stroke="#94a3b8" fontSize={10} tickFormatter={(val) => `${Math.round(val / 1000)}k`} />
                 <Tooltip
                   formatter={(value: any) => [formatKwanza(Number(value)), '']}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
+                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', fontSize: '12px' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
                 <Bar name="Previsto" dataKey="previsto" fill="#94a3b8" radius={[4, 4, 0, 0]} />

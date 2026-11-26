@@ -76,45 +76,50 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
       subtitle={`Dinheiro que estava orçamentado em ${currentMonthBreakdown.month} mas não foi gasto`}
       maxWidth="max-w-2xl"
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* Balance Card */}
-        <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-          <div>
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
+        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide block">
               Saldo Não Utilizado Disponível
             </span>
-            <p className="text-2xl font-black text-emerald-700 mt-1">
+            <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
               {formatKwanza(availableToAllocate)}
             </p>
-            <span className="text-[11px] text-emerald-600">
-              Gerado: {formatKwanza(currentMonthBreakdown.totalMonthUnspentGenerated)} | Alocado:{' '}
+            <span className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 block mt-0.5 tabular-nums">
+              Gerado: {formatKwanza(currentMonthBreakdown.totalMonthUnspentGenerated)} · Alocado:{' '}
               {formatKwanza(currentMonthBreakdown.totalAllocationsFromUnspent)}
             </span>
           </div>
-          <Sparkles className="w-8 h-8 text-emerald-600 opacity-80" />
+          <Sparkles className="w-7 h-7 text-emerald-600 dark:text-emerald-400 opacity-80 shrink-0" />
         </div>
 
         {/* Breakdown of Origin */}
         <div>
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
             Origem dos Valores Não Gastos
           </h4>
           {currentMonthBreakdown.unspentOrigins.length === 0 ? (
-            <p className="text-xs text-slate-400 italic bg-slate-50 p-3 rounded-xl">
+            <p className="text-xs text-slate-500 dark:text-slate-400 italic bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl">
               Nenhuma despesa ou meta foi marcada como «Não realizada» ou «Realizada parcialmente» neste mês.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden text-xs">
               {currentMonthBreakdown.unspentOrigins.map((origin) => (
-                <div key={origin.id} className="p-3 flex items-center justify-between bg-white">
-                  <div>
-                    <span className="font-bold text-slate-800">{origin.name}</span>
-                    <span className="text-slate-400 ml-2">
-                      (Previsto: {formatKwanza(origin.plannedAmount)} | Gasto:{' '}
-                      {formatKwanza(origin.realizedAmount)})
+                <div
+                  key={origin.id}
+                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-white dark:bg-slate-900"
+                >
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-800 dark:text-slate-100 block sm:inline">
+                      {origin.name}
+                    </span>
+                    <span className="text-slate-400 sm:ml-2 block sm:inline text-[11px] tabular-nums">
+                      Previsto: {formatKwanza(origin.plannedAmount)} · Gasto:{' '}
+                      {formatKwanza(origin.realizedAmount)}
                     </span>
                   </div>
-                  <span className="font-extrabold text-emerald-600">
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
                     +{formatKwanza(origin.unspentAmount)} libertados
                   </span>
                 </div>
@@ -125,21 +130,24 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
 
         {/* Allocation Form */}
         {availableToAllocate > 0 ? (
-          <form onSubmit={handleAllocate} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <form
+            onSubmit={handleAllocate}
+            className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4"
+          >
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Destinar / Alocar este Dinheiro
             </h4>
 
             {successMsg && (
-              <div className="p-3 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
+              <div className="p-3 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Valor a Alocar (Kz) *
                 </label>
                 <input
@@ -150,18 +158,18 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
                   required
                   value={allocationAmount}
                   onChange={(e) => setAllocationAmount(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Finalidade da Alocação *
                 </label>
                 <select
                   value={targetType}
                   onChange={(e) => setTargetType(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 >
                   <option value="goal">Meta Financeira (Aporte extra)</option>
                   <option value="emergency">Fundo de Emergência</option>
@@ -174,14 +182,14 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
 
             {targetType === 'goal' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Seleccionar Meta *
                 </label>
                 <select
                   required
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 >
                   <option value="">Escolha a meta...</option>
                   {state.goals.map((g) => (
@@ -195,14 +203,14 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
 
             {targetType === 'debt' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Seleccionar Dívida a Amortizar *
                 </label>
                 <select
                   required
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 >
                   <option value="">Escolha a dívida...</option>
                   {state.debts.map((d) => (
@@ -216,13 +224,13 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
 
             {state.accounts.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Conta / Banco (Opcional)
                 </label>
                 <select
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 >
                   <option value="">Sem conta específica</option>
                   {state.accounts.map((acc) => (
@@ -235,7 +243,7 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Nota ou Justificação (Opcional)
               </label>
               <input
@@ -243,21 +251,21 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ex: Poupança por corte no lazer, sobra de táxi..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
               />
             </div>
 
             <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-xs transition"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-xs transition cursor-pointer"
               >
                 Confirmar Alocação do Saldo
               </button>
             </div>
           </form>
         ) : (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Quando marcar despesas como «Não realizada» ou «Realizada parcialmente», o dinheiro poupado ficará disponível aqui para ser transferido.
           </p>
         )}

@@ -178,15 +178,15 @@ export const EmergencyFundView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Fundo de Emergência</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">Fundo de Emergência</h2>
             {linkedAccount && (
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 flex items-center gap-1">
                 <Landmark className="w-3 h-3" />
@@ -194,45 +194,45 @@ export const EmergencyFundView: React.FC = () => {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
             Reserva de segurança para cobrir imprevistos, com correcção de lançamentos e redefinição directa de saldo
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={openRedefineModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer"
+            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             <span>Redefinir Fundo</span>
           </button>
           <button
             onClick={() => openNewTxModal('deposit')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <ArrowUpCircle className="w-4 h-4" />
-            <span>Fazer Depósito</span>
+            <ArrowUpCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">Depósito</span>
           </button>
           <button
             onClick={() => openNewTxModal('withdrawal')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <ArrowDownCircle className="w-4 h-4" />
-            <span>Registar Levantamento</span>
+            <ArrowDownCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">Levantamento</span>
           </button>
         </div>
       </div>
 
       {actionError && (
-        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{actionError}</span>
           </div>
           <button
             onClick={() => setActionError(null)}
-            className="text-xs font-bold underline cursor-pointer"
+            className="min-h-[36px] px-2 text-xs font-bold underline cursor-pointer shrink-0"
           >
             Fechar
           </button>
@@ -240,61 +240,61 @@ export const EmergencyFundView: React.FC = () => {
       )}
 
       {/* Main KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block">
             Saldo Actual Guardado
           </span>
-          <p className="text-2xl font-black text-teal-800 dark:text-teal-400 tracking-tight mt-1 tabular-nums">
+          <p className="text-lg sm:text-2xl font-black text-teal-800 dark:text-teal-400 tracking-tight mt-1 tabular-nums">
             {formatKwanza(ef.currentBalance)}
           </p>
-          <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold mt-1 block">
+          <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold mt-1 block tabular-nums">
             {progressPercent}% do objectivo total
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block">
             Cobertura Actual
           </span>
-          <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
-            {monthsCoveredCurrently} <span className="text-sm font-semibold text-slate-500">meses</span>
+          <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
+            {monthsCoveredCurrently} <span className="text-xs sm:text-sm font-semibold text-slate-500">meses</span>
           </p>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block truncate tabular-nums">
             {ef.customTargetAmount !== undefined
               ? `Meta fixa: ${formatKwanza(targetAmount)}`
               : `Objectivo: ${ef.targetMonths} meses (${formatKwanza(targetAmount)})`}
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block">
             Falta para Atingir a Meta
           </span>
-          <p className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
+          <p className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 tabular-nums">
             {formatKwanza(remainingToTarget)}
           </p>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block tabular-nums">
             Aporte: {formatKwanza(ef.monthlyContribution)}/mês
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 block">
             Previsão de Meta Plena
           </span>
-          <p className="text-lg font-black text-emerald-700 dark:text-emerald-400 tracking-tight mt-1">
+          <p className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400 tracking-tight mt-1">
             {projectedCompletionMonth}
           </p>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-            Despesas essenciais: {formatKwanza(essentialExpenses)}/mês
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block truncate tabular-nums">
+            Essenciais: {formatKwanza(essentialExpenses)}/mês
           </span>
         </div>
       </div>
 
       {/* Visual Progress Bar Card */}
-      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-        <div className="flex items-center justify-between text-sm">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2 text-sm">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-slate-900 dark:text-white">Progresso do Fundo de Emergência</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-900">
@@ -303,7 +303,7 @@ export const EmergencyFundView: React.FC = () => {
                 : `${ef.targetMonths} Meses de Despesas Essenciais`}
             </span>
           </div>
-          <span className="font-extrabold text-teal-700 dark:text-teal-400 tabular-nums">{progressPercent}%</span>
+          <span className="font-extrabold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">{progressPercent}%</span>
         </div>
 
         <div className="w-full bg-slate-100 dark:bg-slate-800 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
@@ -321,7 +321,7 @@ export const EmergencyFundView: React.FC = () => {
 
       {/* Execução Agendada do Mês Seleccionado */}
       {selectedMonth >= ef.startMonth && ef.monthlyContribution > 0 && (
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-teal-200 dark:border-teal-900/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-teal-200 dark:border-teal-900/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
               Transferência Mensal Programada ({selectedMonth})
@@ -344,7 +344,7 @@ export const EmergencyFundView: React.FC = () => {
               }
               setEmergencyExecution(selectedMonth, newStatus);
             }}
-            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer"
+            className="w-full sm:w-auto px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer"
           >
             <option value="prevista">Prevista</option>
             <option value="realizada">Realizada (Integral)</option>
@@ -355,21 +355,21 @@ export const EmergencyFundView: React.FC = () => {
       )}
 
       {/* Histórico de Movimentos (Com Editar e Eliminar/Reverter) */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
-          <div>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30">
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Histórico de Movimentações</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Depósitos, levantamentos e redefinições — edite ou elimine lançamentos errados
             </p>
           </div>
-          <span className="text-xs text-slate-400">
-            {ef.transactions.length} transacção(ões)
+          <span className="text-xs text-slate-400 shrink-0 tabular-nums">
+            {ef.transactions.length} registo(s)
           </span>
         </div>
 
         {ef.transactions.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 text-xs">
+          <div className="p-8 text-center text-slate-500 dark:text-slate-400 text-xs">
             Ainda não há transacções registadas no fundo de emergência.
           </div>
         ) : (
@@ -377,7 +377,7 @@ export const EmergencyFundView: React.FC = () => {
             {ef.transactions.map((tx) => (
               <div
                 key={tx.id}
-                className={`p-4 flex items-center justify-between gap-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition text-sm ${
+                className={`p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition text-sm ${
                   tx.reversed ? 'opacity-50 line-through' : ''
                 }`}
               >
@@ -385,8 +385,8 @@ export const EmergencyFundView: React.FC = () => {
                   <div
                     className={`p-2 rounded-xl shrink-0 ${
                       tx.type === 'deposit'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600'
-                        : 'bg-red-50 dark:bg-red-950/50 text-red-600'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400'
                     }`}
                   >
                     {tx.type === 'deposit' ? (
@@ -399,7 +399,7 @@ export const EmergencyFundView: React.FC = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-bold text-slate-900 dark:text-white truncate">{tx.reason}</p>
                       {tx.reversed && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-700">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300">
                           ESTORNADO
                         </span>
                       )}
@@ -410,9 +410,9 @@ export const EmergencyFundView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   <span
-                    className={`font-black text-base tabular-nums ${
+                    className={`font-black text-sm sm:text-base tabular-nums ${
                       tx.type === 'deposit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
                     }`}
                   >
@@ -424,7 +424,7 @@ export const EmergencyFundView: React.FC = () => {
                     {!tx.reversed && (
                       <button
                         onClick={() => openEditTxModal(tx)}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
                         title="Corrigir / Editar movimento"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -435,7 +435,7 @@ export const EmergencyFundView: React.FC = () => {
                         setActionError(null);
                         setTxToDelete(tx);
                       }}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                      className="min-h-[38px] min-w-[38px] flex items-center justify-center text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
                       title="Eliminar movimento"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -465,15 +465,17 @@ export const EmergencyFundView: React.FC = () => {
         subtitle="Mantenha o saldo e o histórico sincronizados com os seus bancos"
       >
         <form onSubmit={handleTxSubmit} className="space-y-4">
-          <div className="flex rounded-xl bg-slate-100 p-1">
+          <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
             <button
               type="button"
               onClick={() => {
                 setTxType('deposit');
                 setTxError(null);
               }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
-                txType === 'deposit' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'
+              className={`flex-1 py-2.5 min-h-[40px] text-xs font-bold rounded-lg transition cursor-pointer ${
+                txType === 'deposit'
+                  ? 'bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               Depósito
@@ -484,8 +486,10 @@ export const EmergencyFundView: React.FC = () => {
                 setTxType('withdrawal');
                 setTxError(null);
               }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
-                txType === 'withdrawal' ? 'bg-white text-red-600 shadow-xs' : 'text-slate-600'
+              className={`flex-1 py-2.5 min-h-[40px] text-xs font-bold rounded-lg transition cursor-pointer ${
+                txType === 'withdrawal'
+                  ? 'bg-white dark:bg-slate-700 text-red-600 dark:text-red-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               Levantamento
@@ -493,7 +497,7 @@ export const EmergencyFundView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Valor em Kwanzas (Kz) *
             </label>
             <input
@@ -506,15 +510,15 @@ export const EmergencyFundView: React.FC = () => {
                 setTxAmount(Number(e.target.value));
                 setTxError(null);
               }}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900 bg-white tabular-nums"
+              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800 tabular-nums"
             />
-            <span className="text-[11px] text-slate-400 mt-1 block">
+            <span className="text-[11px] text-slate-400 mt-1 block tabular-nums">
               {formatKwanza(txAmount)}
             </span>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Motivo / Justificação *
             </label>
             <input
@@ -527,20 +531,20 @@ export const EmergencyFundView: React.FC = () => {
                   ? 'Ex: Aporte mensal de poupança, sobra de salário...'
                   : 'Ex: Reparação mecânica urgente, medicamento...'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm text-slate-900 bg-white"
+              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-800"
             />
           </div>
 
           {state.accounts.length > 0 && (
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Conta / Banco do Movimento</span>
               </label>
               <select
                 value={txAccountId}
                 onChange={(e) => setTxAccountId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
               >
                 <option value="">Sem conta específica</option>
                 {state.accounts.map((acc) => (
@@ -553,12 +557,12 @@ export const EmergencyFundView: React.FC = () => {
           )}
 
           {txError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-300">
               {txError}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => {
@@ -566,18 +570,18 @@ export const EmergencyFundView: React.FC = () => {
                 setEditingTx(null);
                 setTxError(null);
               }}
-              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              className="px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className={`px-5 py-2.5 text-white font-semibold rounded-xl text-sm shadow-xs cursor-pointer ${
+              className={`px-5 py-2.5 min-h-[44px] text-white font-semibold rounded-xl text-sm shadow-xs transition cursor-pointer ${
                 txType === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
               }`}
             >
               {editingTx
-                ? 'Guardar Correcção'
+                ? 'Guardar'
                 : `Confirmar ${txType === 'deposit' ? 'Depósito' : 'Levantamento'}`}
             </button>
           </div>
@@ -593,13 +597,13 @@ export const EmergencyFundView: React.FC = () => {
       >
         <form onSubmit={handleConfigSubmit} className="space-y-4">
           {configError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-300">
               {configError}
             </div>
           )}
 
-          <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2">
-            <label className="block text-xs font-bold text-teal-950">
+          <div className="p-3.5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/50 space-y-2">
+            <label className="block text-xs font-bold text-teal-950 dark:text-teal-200">
               Saldo Actual Guardado no Fundo (Kz) *
             </label>
             <input
@@ -609,27 +613,27 @@ export const EmergencyFundView: React.FC = () => {
               required
               value={configBalance}
               onChange={(e) => setConfigBalance(Math.max(0, Number(e.target.value)))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-teal-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm font-black tabular-nums"
+              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-teal-300 dark:border-teal-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm font-black tabular-nums"
             />
-            <span className="text-[11px] text-teal-800 block">
+            <span className="text-[11px] text-teal-800 dark:text-teal-300 block tabular-nums">
               Visualização: {formatKwanza(configBalance)} (se alterar o saldo actual, será registado um ajuste auditável no histórico)
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+            <label className="flex items-center gap-2.5 min-h-[36px] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={useCustomTarget}
                 onChange={(e) => setUseCustomTarget(e.target.checked)}
-                className="accent-blue-600"
+                className="accent-blue-600 w-4 h-4 shrink-0"
               />
               <span>Definir Meta Fixa Personalizada (em vez de meses automáticos)</span>
             </label>
 
             {useCustomTarget ? (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Valor Alvo do Fundo (Kz) *
                 </label>
                 <input
@@ -639,28 +643,28 @@ export const EmergencyFundView: React.FC = () => {
                   required
                   value={customTargetAmount}
                   onChange={(e) => setCustomTargetAmount(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-semibold tabular-nums"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold tabular-nums"
                 />
-                <span className="text-[11px] text-slate-400 mt-1 block">
+                <span className="text-[11px] text-slate-400 mt-1 block tabular-nums">
                   {formatKwanza(customTargetAmount)}
                 </span>
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Meta de Cobertura (Meses de Despesas Essenciais) *
                 </label>
                 <select
                   value={targetMonths}
                   onChange={(e) => setTargetMonths(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 >
                   <option value="3">3 Meses (Recomendado para início)</option>
                   <option value="6">6 Meses (Excelente segurança financeira)</option>
                   <option value="9">9 Meses</option>
                   <option value="12">12 Meses (Protecção máxima)</option>
                 </select>
-                <span className="text-[11px] text-slate-400 mt-1 block">
+                <span className="text-[11px] text-slate-400 mt-1 block tabular-nums">
                   Com despesas essenciais de {formatKwanza(essentialExpenses)}/mês, a meta será de{' '}
                   {formatKwanza(essentialExpenses * targetMonths)}.
                 </span>
@@ -670,7 +674,7 @@ export const EmergencyFundView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Contribuição Mensal Prevista (Kz) *
               </label>
               <input
@@ -680,15 +684,15 @@ export const EmergencyFundView: React.FC = () => {
                 required
                 value={monthlyContribution}
                 onChange={(e) => setMonthlyContribution(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold tabular-nums"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold tabular-nums"
               />
-              <span className="text-[11px] text-slate-400 mt-1 block">
+              <span className="text-[11px] text-slate-400 mt-1 block tabular-nums">
                 {formatKwanza(monthlyContribution)} alocado mensalmente
               </span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Mês de Início *
               </label>
               <input
@@ -696,21 +700,21 @@ export const EmergencyFundView: React.FC = () => {
                 required
                 value={startMonth}
                 onChange={(e) => setStartMonth(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               />
             </div>
           </div>
 
           {state.accounts.length > 0 && (
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Conta / Banco Onde Fica a Reserva (Opcional)</span>
               </label>
               <select
                 value={efAccountId}
                 onChange={(e) => setEfAccountId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-slate-900"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
               >
                 <option value="">Sem conta específica</option>
                 {state.accounts.map((acc) => (
@@ -722,17 +726,17 @@ export const EmergencyFundView: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsConfigModalOpen(false)}
-              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              className="px-4 py-2.5 min-h-[44px] text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-xs cursor-pointer"
+              className="px-5 py-2.5 min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-xs transition cursor-pointer"
             >
               Aplicar Redefinição
             </button>

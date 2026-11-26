@@ -153,37 +153,37 @@ export const LoansView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 shrink-0">
               <HandCoins className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Gestão de Empréstimos
             </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Controlo de empréstimos concedidos (pessoal ou dinheiro autorizado de terceiros) e empréstimos recebidos (passivo — nunca rendimento)
+            Empréstimos concedidos (pessoal ou terceiros) e recebidos (passivo)
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
           <button
             onClick={() => openCreateModal('granted')}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>Conceder Empréstimo</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Conceder</span>
           </button>
           <button
             onClick={() => openCreateModal('received')}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <ArrowDownLeft className="w-4 h-4" />
-            <span>Receber Empréstimo</span>
+            <ArrowDownLeft className="w-4 h-4 shrink-0" />
+            <span>Receber</span>
           </button>
         </div>
       </div>
@@ -197,7 +197,7 @@ export const LoansView: React.FC = () => {
           </div>
           <button
             onClick={() => setDeleteLoanError(null)}
-            className="text-xs font-bold underline cursor-pointer"
+            className="text-xs font-bold underline cursor-pointer shrink-0"
           >
             Fechar
           </button>
@@ -205,86 +205,86 @@ export const LoansView: React.FC = () => {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 dark:text-slate-400 block">
-            A Receber (Capital Próprio)
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 block">
+            A Receber (Próprio)
           </span>
-          <p className="text-xl font-black text-blue-600 dark:text-blue-400 mt-1">
+          <p className="text-base sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
             {formatKwanza(loansSummary.personalGrantedReceivable)}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Crédito pessoal a recuperar
+          <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block">
+            Crédito pessoal
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 dark:text-slate-400 block">
-            A Receber (Origem Terceiros)
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 block">
+            A Receber (Terceiros)
           </span>
-          <p className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">
+          <p className="text-base sm:text-xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
             {formatKwanza(loansSummary.thirdPartyFundedReceivable)}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Retorna ao dono em custódia
+          <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block">
+            Retorna ao dono
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 dark:text-slate-400 block">
-            Empréstimos Recebidos (A Pagar)
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 block">
+            Recebidos (A Pagar)
           </span>
-          <p className="text-xl font-black text-red-600 dark:text-red-400 mt-1">
+          <p className="text-base sm:text-xl font-black text-red-600 dark:text-red-400 mt-1 tabular-nums">
             {formatKwanza(loansSummary.totalReceivedOwed)}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            Passivo financeiro (não é rendimento)
+          <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block">
+            Passivo financeiro
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-xs text-slate-500 dark:text-slate-400 block">
-            Total Já Recuperado (Concedidos)
+        <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 block">
+            Já Recuperado
           </span>
-          <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+          <p className="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
             {formatKwanza(loansSummary.totalGrantedRecovered)}
           </p>
-          <span className="text-[11px] text-slate-400 mt-1 block">
-            De {formatKwanza(loansSummary.totalGrantedDue)} contratados
+          <span className="text-[10px] sm:text-[11px] text-slate-400 mt-1 block">
+            De {formatKwanza(loansSummary.totalGrantedDue)}
           </span>
         </div>
       </div>
 
       {/* Direction Switcher Tabs */}
-      <div className="flex items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 w-fit">
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 bg-white dark:bg-slate-900 p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-slate-800 w-full sm:w-fit">
         <button
           onClick={() => setActiveTab('granted')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
             activeTab === 'granted'
               ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <ArrowUpRight className="w-4 h-4" />
-          <span>Empréstimos Concedidos ({loansSummary.grantedActiveCount} activos)</span>
+          <ArrowUpRight className="w-4 h-4 shrink-0" />
+          <span className="truncate">Concedidos ({loansSummary.grantedActiveCount})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('received')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
             activeTab === 'received'
               ? 'bg-slate-900 dark:bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <ArrowDownLeft className="w-4 h-4" />
-          <span>Empréstimos Recebidos ({loansSummary.receivedActiveCount} activos)</span>
+          <ArrowDownLeft className="w-4 h-4 shrink-0" />
+          <span className="truncate">Recebidos ({loansSummary.receivedActiveCount})</span>
         </button>
       </div>
 
       {/* Loans List */}
       {visibleLoans.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center space-y-2">
           <HandCoins className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
             Nenhum empréstimo {activeTab === 'granted' ? 'concedido' : 'recebido'} registado
@@ -296,7 +296,7 @@ export const LoansView: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           {visibleLoans.map((loan) => {
             const outstanding = Math.max(0, loan.totalDueAmount - loan.paidOrRecoveredAmount);
             const isSettled = outstanding === 0 || loan.status === 'settled';
@@ -309,7 +309,7 @@ export const LoansView: React.FC = () => {
             return (
               <div
                 key={loan.id}
-                className={`bg-white dark:bg-slate-900 rounded-3xl border p-6 shadow-xs flex flex-col justify-between space-y-4 ${
+                className={`bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 ${
                   isSettled
                     ? 'border-emerald-200 dark:border-emerald-900/50'
                     : isOverdue
@@ -319,32 +319,32 @@ export const LoansView: React.FC = () => {
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                             loan.direction === 'granted'
                               ? loan.fundingSource === 'third_party'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-blue-50 text-blue-700 border-blue-200'
-                              : 'bg-red-50 text-red-700 border-red-200'
+                                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                              : 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800'
                           }`}
                         >
                           {loan.direction === 'granted'
                             ? loan.fundingSource === 'third_party'
-                              ? `Origem: Terceiro (${loan.fundingPersonName})`
-                              : 'Origem: Dinheiro Pessoal'
+                              ? `Terceiro (${loan.fundingPersonName})`
+                              : 'Dinheiro Pessoal'
                             : 'Passivo Recebido'}
                         </span>
 
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                             loan.counterpartyType === 'internal'
-                              ? 'bg-purple-50 text-purple-700 border-purple-200'
-                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                              ? 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          {loan.counterpartyType === 'internal' ? 'Conta Interna' : 'Conta Externa'}
+                          {loan.counterpartyType === 'internal' ? 'Interna' : 'Externa'}
                         </span>
 
                         {isOverdue && (
@@ -373,10 +373,10 @@ export const LoansView: React.FC = () => {
                     </div>
 
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
                         isSettled
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       }`}
                     >
                       {isSettled ? 'Liquidado' : 'Em Aberto'}
@@ -389,7 +389,7 @@ export const LoansView: React.FC = () => {
                       <span className="text-slate-500 dark:text-slate-400">
                         {loan.direction === 'granted' ? 'Falta Receber' : 'Falta Pagar'}
                       </span>
-                      <span className="font-black text-slate-900 dark:text-white">
+                      <span className="font-black text-slate-900 dark:text-white tabular-nums">
                         {formatKwanza(outstanding)}
                       </span>
                     </div>
@@ -401,9 +401,9 @@ export const LoansView: React.FC = () => {
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <div className="flex justify-between text-[11px] text-slate-400">
+                    <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
                       <span>{pct}% {loan.direction === 'granted' ? 'recuperado' : 'pago'}</span>
-                      <span>Total devido: {formatKwanza(loan.totalDueAmount)}</span>
+                      <span>Total: {formatKwanza(loan.totalDueAmount)}</span>
                     </div>
                   </div>
 
@@ -420,7 +420,7 @@ export const LoansView: React.FC = () => {
                         <span className="text-slate-500 dark:text-slate-400">Vencimento:</span>
                         <span
                           className={`font-bold ${
-                            isOverdue ? 'text-red-600' : 'text-slate-800 dark:text-slate-200'
+                            isOverdue ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-200'
                           }`}
                         >
                           {formatDatePT(loan.dueDate)}
@@ -446,23 +446,23 @@ export const LoansView: React.FC = () => {
                   {loan.payments.length > 0 && (
                     <div className="space-y-1 pt-1">
                       <span className="text-[10px] font-bold uppercase text-slate-400">
-                        Histórico de Amortizações ({loan.payments.filter((p) => !p.reversed).length})
+                        Histórico ({loan.payments.filter((p) => !p.reversed).length})
                       </span>
                       <div className="max-h-28 overflow-y-auto space-y-1">
                         {loan.payments.map((p) => (
                           <div
                             key={p.id}
-                            className={`flex justify-between gap-2 text-[11px] px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/50 ${
+                            className={`flex justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 ${
                               p.reversed ? 'line-through opacity-50' : ''
                             }`}
                           >
-                            <span className="text-slate-500">
+                            <span className="text-slate-500 dark:text-slate-400 min-w-0 truncate">
                               {formatDatePT(p.date)}
                               {(p.sourceAccountName || p.destinationAccountName) &&
                                 ` • ${p.sourceAccountName || 'Externo'} → ${p.destinationAccountName || 'Externo'}`}
                               {p.notes ? ` — ${p.notes}` : ''}
                             </span>
-                            <span className="font-bold text-emerald-600 whitespace-nowrap">
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap tabular-nums">
                               {formatKwanza(p.amount)}
                             </span>
                           </div>
@@ -478,7 +478,7 @@ export const LoansView: React.FC = () => {
                       setDeleteLoanError(null);
                       setLoanToDelete(loan);
                     }}
-                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
                     title="Eliminar empréstimo"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -505,9 +505,9 @@ export const LoansView: React.FC = () => {
                       setRepayNotes('');
                       setRepayError(null);
                     }}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                       isSettled
-                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
                     }`}
                   >
@@ -546,29 +546,31 @@ export const LoansView: React.FC = () => {
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           {createError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{createError}</span>
             </div>
           )}
 
           {direction === 'granted' && (
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <label className="block text-xs font-bold text-slate-900">Origem do Dinheiro *</label>
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <label className="block text-xs font-bold text-slate-900 dark:text-white">
+                Origem do Dinheiro *
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setFundingSource('personal')}
                   className={`p-3 rounded-xl border text-left text-xs flex items-start gap-2 cursor-pointer ${
                     fundingSource === 'personal'
-                      ? 'bg-blue-50 border-blue-500 text-blue-950 font-bold'
-                      : 'bg-white border-slate-200 text-slate-700'
+                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-950 dark:text-blue-100 font-bold'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  <Wallet className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <Wallet className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="block">Dinheiro Pessoal</span>
-                    <span className="text-[10px] font-normal text-slate-500">
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                       Sai do seu caixa próprio
                     </span>
                   </div>
@@ -579,14 +581,14 @@ export const LoansView: React.FC = () => {
                   onClick={() => setFundingSource('third_party')}
                   className={`p-3 rounded-xl border text-left text-xs flex items-start gap-2 cursor-pointer ${
                     fundingSource === 'third_party'
-                      ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold'
-                      : 'bg-white border-slate-200 text-slate-700'
+                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-500 text-amber-950 dark:text-amber-100 font-bold'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  <Users className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <Users className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="block">Dinheiro de Terceiro</span>
-                    <span className="text-[10px] font-normal text-slate-500">
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                       Uso autorizado de custódia
                     </span>
                   </div>
@@ -596,14 +598,14 @@ export const LoansView: React.FC = () => {
               {fundingSource === 'third_party' && (
                 <div className="pt-2 space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Dono do Dinheiro em Custódia *
                     </label>
                     <select
                       required
                       value={fundingPersonId}
                       onChange={(e) => setFundingPersonId(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="">Seleccione a pessoa...</option>
                       {thirdPartySummary.people.map((ps) => (
@@ -614,7 +616,7 @@ export const LoansView: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Nota de Autorização *
                     </label>
                     <input
@@ -623,7 +625,7 @@ export const LoansView: React.FC = () => {
                       value={authorizationNote}
                       onChange={(e) => setAuthorizationNote(e.target.value)}
                       placeholder="Ex: Maria autorizou emprestar este valor ao Carlos"
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -632,8 +634,8 @@ export const LoansView: React.FC = () => {
           )}
 
           {/* Tipo de Contraparte: Externa vs Interna */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-            <label className="block text-xs font-bold text-slate-900">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <label className="block text-xs font-bold text-slate-900 dark:text-white">
               Tipo de Destino / Origem (Interno vs Externo) *
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -645,14 +647,14 @@ export const LoansView: React.FC = () => {
                 }}
                 className={`p-3 rounded-xl border text-left text-xs flex items-start gap-2 cursor-pointer ${
                   counterpartyType === 'external'
-                    ? 'bg-blue-50 border-blue-500 text-blue-950 font-bold'
-                    : 'bg-white border-slate-200 text-slate-700'
+                    ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-950 dark:text-blue-100 font-bold'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                <Building2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="block">Conta Externa</span>
-                  <span className="text-[10px] font-normal text-slate-500">
+                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                     Pessoa ou banco fora da sua gestão
                   </span>
                 </div>
@@ -674,14 +676,14 @@ export const LoansView: React.FC = () => {
                 }}
                 className={`p-3 rounded-xl border text-left text-xs flex items-start gap-2 cursor-pointer disabled:opacity-40 ${
                   counterpartyType === 'internal'
-                    ? 'bg-purple-50 border-purple-500 text-purple-950 font-bold'
-                    : 'bg-white border-slate-200 text-slate-700'
+                    ? 'bg-purple-50 dark:bg-purple-950/50 border-purple-500 text-purple-950 dark:text-purple-100 font-bold'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                <Users className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                <Users className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="block">Conta Interna (Custódia)</span>
-                  <span className="text-[10px] font-normal text-slate-500">
+                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                     Pessoa registada nos seus bancos
                   </span>
                 </div>
@@ -692,7 +694,7 @@ export const LoansView: React.FC = () => {
           {counterpartyType === 'internal' ? (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   {direction === 'granted'
                     ? 'Mutuário Interno (Pessoa em Custódia) *'
                     : 'Credor Interno (Pessoa em Custódia) *'}
@@ -701,7 +703,7 @@ export const LoansView: React.FC = () => {
                   required
                   value={counterpartyPersonId}
                   onChange={(e) => setCounterpartyPersonId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
                   <option value="">Seleccione a pessoa...</option>
                   {thirdPartySummary.people
@@ -715,14 +717,14 @@ export const LoansView: React.FC = () => {
                     )
                     .map((ps) => (
                       <option key={ps.person.id} value={ps.person.id}>
-                        {ps.person.name} — Custódia disponível: {formatKwanza(ps.availableForReturn)}
+                        {ps.person.name} — Custódia: {formatKwanza(ps.availableForReturn)}
                       </option>
                     ))}
                 </select>
               </div>
               {direction === 'received' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Nota de Autorização (Opcional)
                   </label>
                   <input
@@ -730,7 +732,7 @@ export const LoansView: React.FC = () => {
                     value={authorizationNote}
                     onChange={(e) => setAuthorizationNote(e.target.value)}
                     placeholder="Ex: João autorizou usar este valor do Banco BAI..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   />
                 </div>
               )}
@@ -738,7 +740,7 @@ export const LoansView: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   {direction === 'granted' ? 'Mutuário (Quem recebe) *' : 'Credor (Quem emprestou) *'}
                 </label>
                 <input
@@ -747,12 +749,12 @@ export const LoansView: React.FC = () => {
                   value={partyName}
                   onChange={(e) => setPartyName(e.target.value)}
                   placeholder="Ex: Carlos Silva, Pedro..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Banco / Conta Externa (Opcional)
                 </label>
                 <input
@@ -760,7 +762,7 @@ export const LoansView: React.FC = () => {
                   value={externalAccountInfo}
                   onChange={(e) => setExternalAccountInfo(e.target.value)}
                   placeholder="Ex: BFA / IBAN externo..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
                 />
               </div>
             </div>
@@ -771,12 +773,12 @@ export const LoansView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {(direction === 'granted' || counterpartyType === 'internal') && (
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                    <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     <span>
                       {direction === 'granted'
-                        ? 'Conta / Banco de Origem (De onde sai)'
-                        : `Conta / Banco de Origem (${
+                        ? 'Conta / Banco de Origem'
+                        : `Origem (${
                             thirdPartySummary.people.find((p) => p.person.id === counterpartyPersonId)
                               ?.person.name || 'Credor'
                           })`}
@@ -785,7 +787,7 @@ export const LoansView: React.FC = () => {
                   <select
                     value={originAccountId}
                     onChange={(e) => setOriginAccountId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   >
                     <option value="">Sem conta específica</option>
                     {state.accounts.map((acc) => {
@@ -794,11 +796,11 @@ export const LoansView: React.FC = () => {
                       if (direction === 'granted' && fundingSource === 'personal') {
                         balLabel = ` — Pessoal: ${formatKwanza(accSum?.personalCashBalance ?? 0)}`;
                       } else if (direction === 'granted' && fundingSource === 'third_party' && fundingPersonId) {
-                        balLabel = ` — Disponível: ${formatKwanza(
+                        balLabel = ` — Disp: ${formatKwanza(
                           getPersonBalanceInAccount(acc.id, fundingPersonId, state.ledger)
                         )}`;
                       } else if (direction === 'received' && counterpartyType === 'internal' && counterpartyPersonId) {
-                        balLabel = ` — Disponível: ${formatKwanza(
+                        balLabel = ` — Disp: ${formatKwanza(
                           getPersonBalanceInAccount(acc.id, counterpartyPersonId, state.ledger)
                         )}`;
                       }
@@ -815,8 +817,8 @@ export const LoansView: React.FC = () => {
 
               {(direction === 'received' || counterpartyType === 'internal') && (
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                    <Landmark className="w-3.5 h-3.5 text-emerald-600" />
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <Landmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>
                       {direction === 'received'
                         ? 'Entra em qual Conta / Banco seu?'
@@ -826,7 +828,7 @@ export const LoansView: React.FC = () => {
                   <select
                     value={destinationAccountId}
                     onChange={(e) => setDestinationAccountId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   >
                     <option value="">Sem conta específica</option>
                     {state.accounts.map((acc) => (
@@ -842,7 +844,7 @@ export const LoansView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Valor Principal (Kz) *
               </label>
               <input
@@ -852,13 +854,13 @@ export const LoansView: React.FC = () => {
                 required
                 value={principalAmount}
                 onChange={(e) => setPrincipalAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold tabular-nums"
               />
               <span className="text-[11px] text-slate-400">{formatKwanza(principalAmount)}</span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Juros Opcionais (%)
               </label>
               <input
@@ -867,60 +869,64 @@ export const LoansView: React.FC = () => {
                 step="0.5"
                 value={interestRate}
                 onChange={(e) => setInterestRate(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Data *
+              </label>
               <input
                 type="date"
                 required
                 value={loanDate}
                 onChange={(e) => setLoanDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Prazo / Vencimento (Opcional)
               </label>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Observações</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Observações
+            </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Termos combinados..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsCreateOpen(false)}
-              className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl"
+              className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm"
+              className="min-h-[44px] px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
             >
-              Registar Empréstimo
+              Registar
             </button>
           </div>
         </form>
@@ -942,13 +948,15 @@ export const LoansView: React.FC = () => {
         >
           <form onSubmit={handleRepaySubmit} className="space-y-4">
             {repayError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs">
                 {repayError}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Valor (Kz) *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Valor (Kz) *
+              </label>
               <input
                 type="number"
                 min="1"
@@ -957,19 +965,21 @@ export const LoansView: React.FC = () => {
                 required
                 value={repayAmount}
                 onChange={(e) => setRepayAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold tabular-nums"
               />
               <span className="text-[11px] text-slate-400">{formatKwanza(repayAmount)}</span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Data *
+              </label>
               <input
                 type="date"
                 required
                 value={repayDate}
                 onChange={(e) => setRepayDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
@@ -979,14 +989,14 @@ export const LoansView: React.FC = () => {
                   repayLoan.counterpartyType === 'internal' &&
                   repayLoan.counterpartyPersonId && (
                     <div>
-                      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                        <Landmark className="w-3.5 h-3.5 text-purple-600" />
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        <Landmark className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                         <span>Sai de qual conta de {repayLoan.partyName}?</span>
                       </label>
                       <select
                         value={repaySourceAccountId}
                         onChange={(e) => setRepaySourceAccountId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                       >
                         <option value="">Sem conta específica</option>
                         {state.accounts.map((acc) => {
@@ -997,7 +1007,7 @@ export const LoansView: React.FC = () => {
                           );
                           return (
                             <option key={acc.id} value={acc.id}>
-                              {acc.name} — Saldo devedor nesta conta: {formatKwanza(bal)}
+                              {acc.name} — Saldo: {formatKwanza(bal)}
                             </option>
                           );
                         })}
@@ -1007,19 +1017,19 @@ export const LoansView: React.FC = () => {
 
                 {repayLoan.direction === 'received' && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       <span>Sai de qual Conta / Banco seu?</span>
                     </label>
                     <select
                       value={repaySourceAccountId}
                       onChange={(e) => setRepaySourceAccountId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="">Sem conta específica</option>
                       {accountsSummary.accounts.map((accSum) => (
                         <option key={accSum.account.id} value={accSum.account.id}>
-                          {accSum.account.name} — Pessoal disponível:{' '}
+                          {accSum.account.name} — Pessoal:{' '}
                           {formatKwanza(accSum.personalCashBalance)}
                         </option>
                       ))}
@@ -1030,20 +1040,20 @@ export const LoansView: React.FC = () => {
                 {(repayLoan.direction === 'granted' ||
                   repayLoan.counterpartyType === 'internal') && (
                   <div>
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                      <Landmark className="w-3.5 h-3.5 text-emerald-600" />
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <Landmark className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>
                         {repayLoan.direction === 'granted'
                           ? repayLoan.fundingSource === 'third_party'
-                            ? `Entra em qual Conta / Banco (${repayLoan.fundingPersonName})?`
+                            ? `Entra em qual Conta (${repayLoan.fundingPersonName})?`
                             : 'Entra em qual Conta / Banco seu?'
-                          : `Repor em qual Conta / Banco de ${repayLoan.partyName}?`}
+                          : `Repor em qual Conta de ${repayLoan.partyName}?`}
                       </span>
                     </label>
                     <select
                       value={repayDestAccountId}
                       onChange={(e) => setRepayDestAccountId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="">Sem conta específica</option>
                       {state.accounts.map((acc) => (
@@ -1058,27 +1068,29 @@ export const LoansView: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Observações</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Observações
+              </label>
               <input
                 type="text"
                 value={repayNotes}
                 onChange={(e) => setRepayNotes(e.target.value)}
                 placeholder="Ex: Pagamento parcial via transferência..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setRepayLoan(null)}
-                className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm"
+                className="min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
               >
                 Confirmar
               </button>

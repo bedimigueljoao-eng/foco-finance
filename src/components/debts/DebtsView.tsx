@@ -148,29 +148,35 @@ export const DebtsView: React.FC = () => {
     totalOriginalDebt > 0 ? Math.round((totalPaidDebt / totalOriginalDebt) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 shrink-0">
               <CreditCard className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Gestão de Dívidas</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              Gestão de Dívidas
+            </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Controle dívidas pessoais e com terceiros, prazos de vencimento e previsões a partir do mês activo
+            Controle dívidas pessoais e com terceiros, vencimentos e previsões
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="text-right sm:border-r border-slate-200 dark:border-slate-700 sm:pr-4">
-            <span className="text-[11px] text-slate-500 block">Saldo Total em Dívida</span>
-            <span className="text-lg font-black text-red-600">{formatKwanza(totalRemainingDebt)}</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+          <div className="text-left sm:text-right sm:border-r border-slate-200 dark:border-slate-700 sm:pr-4">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+              Saldo Total em Dívida
+            </span>
+            <span className="text-lg font-black text-red-600 dark:text-red-400 tabular-nums">
+              {formatKwanza(totalRemainingDebt)}
+            </span>
           </div>
 
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-xs transition active:scale-95 cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-xs transition active:scale-[0.98] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Registar Dívida</span>
@@ -179,12 +185,12 @@ export const DebtsView: React.FC = () => {
       </div>
 
       {/* Progress Bar */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
-        <div className="flex items-center justify-between text-xs">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+        <div className="flex items-center justify-between text-xs gap-2">
           <span className="font-semibold text-slate-700 dark:text-slate-300">
-            Progresso de Amortização das Dívidas
+            Progresso de Amortização
           </span>
-          <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
+          <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {overallPaidPct}% Amortizado
           </span>
         </div>
@@ -194,14 +200,14 @@ export const DebtsView: React.FC = () => {
             style={{ width: `${overallPaidPct}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+        <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 pt-0.5 tabular-nums">
           <span>Já pago: {formatKwanza(totalPaidDebt)}</span>
-          <span>Dívida original: {formatKwanza(totalOriginalDebt)}</span>
+          <span>Original: {formatKwanza(totalOriginalDebt)}</span>
         </div>
       </div>
 
       {/* List of Debts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         {state.debts.map((debt) => {
           const proj = calculateDebtProjection(debt, undefined, selectedMonth);
           const isSettled = debt.remainingAmount === 0 || debt.status === 'settled';
@@ -217,7 +223,7 @@ export const DebtsView: React.FC = () => {
           return (
             <div
               key={debt.id}
-              className={`bg-white dark:bg-slate-900 rounded-3xl border p-6 shadow-xs flex flex-col justify-between transition ${
+              className={`bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-xs flex flex-col justify-between transition ${
                 isSettled
                   ? 'border-emerald-200 dark:border-emerald-900/50'
                   : isOverdue
@@ -226,26 +232,23 @@ export const DebtsView: React.FC = () => {
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                        <User className="w-3 h-3 text-blue-600" />
+                <div className="flex items-start justify-between gap-2.5 mb-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="font-bold uppercase tracking-wider flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                        <User className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                         {debt.creditor}
                       </span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        {DEBT_CATEGORY_LABELS[debt.debtCategory || 'personal']}
-                      </span>
+                      <span>·</span>
+                      <span>{DEBT_CATEGORY_LABELS[debt.debtCategory || 'personal']}</span>
                       {linkedAccount && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
-                          <Landmark className="w-3 h-3" />
-                          {linkedAccount.name}
-                        </span>
-                      )}
-                      {isOverdue && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-600 text-white flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> Vencida
-                        </span>
+                        <>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1 font-medium text-blue-600 dark:text-blue-400">
+                            <Landmark className="w-3 h-3" />
+                            {linkedAccount.name}
+                          </span>
+                        </>
                       )}
                     </div>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1">
@@ -253,21 +256,28 @@ export const DebtsView: React.FC = () => {
                     </h3>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                      isSettled
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                        : 'bg-red-50 text-red-700 border-red-300'
-                    }`}
-                  >
-                    {isSettled ? 'Liquidada' : 'Em Pagamento'}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isOverdue && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> Vencida
+                      </span>
+                    )}
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        isSettled
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                          : 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-300 dark:border-red-800'
+                      }`}
+                    >
+                      {isSettled ? 'Liquidada' : 'Em Pagamento'}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5 my-4">
+                <div className="space-y-1.5 my-3.5">
                   <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-slate-500 font-medium">Saldo Restante</span>
-                    <span className="font-black text-red-600 text-sm">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Saldo Restante</span>
+                    <span className="font-black text-red-600 dark:text-red-400 text-sm tabular-nums">
                       {formatKwanza(debt.remainingAmount)}
                     </span>
                   </div>
@@ -281,21 +291,21 @@ export const DebtsView: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex justify-between items-center text-[11px] text-slate-400">
+                  <div className="flex justify-between items-center text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                     <span>{paidPct}% liquidado</span>
                     <span>Total: {formatKwanza(debt.totalAmount)}</span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 text-xs space-y-2 mb-4">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Pagamento Mensal Previsto:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400">Pagamento Mensal:</span>
+                    <span className="font-bold text-slate-900 dark:text-white tabular-nums">
                       {formatKwanza(debt.monthlyPayment)}/mês
                     </span>
                   </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Mês de Início:</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">
                       {formatMonthShort(debt.startMonth)}
@@ -303,15 +313,15 @@ export const DebtsView: React.FC = () => {
                   </div>
 
                   {debt.dueDate && (
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-2">
                       <span className="text-slate-500 dark:text-slate-400">Vencimento:</span>
-                      <span className={`font-bold ${isOverdue ? 'text-red-600' : 'text-slate-800 dark:text-slate-200'}`}>
+                      <span className={`font-bold ${isOverdue ? 'text-red-600 dark:text-red-400' : 'text-slate-800 dark:text-slate-200'}`}>
                         {formatDatePT(debt.dueDate)}
                       </span>
                     </div>
                   )}
 
-                  <div className="flex justify-between border-t border-slate-200/60 dark:border-slate-700 pt-1.5">
+                  <div className="flex justify-between gap-2 border-t border-slate-200/60 dark:border-slate-700 pt-2">
                     <span className="text-slate-600 dark:text-slate-300 font-medium">
                       Previsão Conclusão:
                     </span>
@@ -321,8 +331,8 @@ export const DebtsView: React.FC = () => {
                   </div>
 
                   {!isSettled && (
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700">
-                      <span className="text-slate-500">Estado em {selectedMonth}:</span>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-700">
+                      <span className="text-slate-500 dark:text-slate-400">Estado {selectedMonth}:</span>
                       <select
                         value={currentMonthStatus}
                         onChange={(e) => {
@@ -333,7 +343,7 @@ export const DebtsView: React.FC = () => {
                           }
                           setDebtExecution(debt.id, selectedMonth, newStatus);
                         }}
-                        className="px-2 py-0.5 rounded-md border text-[11px] font-semibold bg-white dark:bg-slate-900 cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
                       >
                         <option value="prevista">Prevista</option>
                         <option value="realizada">Realizada</option>
@@ -354,9 +364,9 @@ export const DebtsView: React.FC = () => {
                     setIsPayModalOpen(true);
                   }}
                   disabled={isSettled}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
                     isSettled
-                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                       : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer'
                   }`}
                 >
@@ -366,7 +376,7 @@ export const DebtsView: React.FC = () => {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => openEditModal(debt)}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
                     title="Editar dívida"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -374,7 +384,7 @@ export const DebtsView: React.FC = () => {
 
                   <button
                     onClick={() => setDebtToDelete(debt)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition cursor-pointer"
                     title="Eliminar dívida"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -396,23 +406,27 @@ export const DebtsView: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Nome da Dívida *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Nome da Dívida *
+              </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex: Dívida Inicial..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Categoria
+              </label>
               <select
                 value={debtCategory}
                 onChange={(e) => setDebtCategory(e.target.value as DebtCategory)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               >
                 <option value="personal">Dívida Pessoal</option>
                 <option value="to_third_party">Dívida com Terceiro</option>
@@ -422,7 +436,7 @@ export const DebtsView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Credor ou Pessoa a quem deve *
             </label>
             <input
@@ -430,13 +444,15 @@ export const DebtsView: React.FC = () => {
               required
               value={creditor}
               onChange={(e) => setCreditor(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Valor Total (Kz) *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Valor Total (Kz) *
+              </label>
               <input
                 type="number"
                 min="1"
@@ -444,12 +460,12 @@ export const DebtsView: React.FC = () => {
                 required
                 value={totalAmount}
                 onChange={(e) => setTotalAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pagamento Mensal (Kz) *
               </label>
               <input
@@ -459,39 +475,45 @@ export const DebtsView: React.FC = () => {
                 required
                 value={monthlyPayment}
                 onChange={(e) => setMonthlyPayment(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-red-600"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-red-600 dark:text-red-400 tabular-nums"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mês de Início *</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Mês de Início *
+              </label>
               <input
                 type="month"
                 required
                 value={startMonth}
                 onChange={(e) => setStartMonth(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Vencimento (Opcional)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Vencimento (Opcional)
+              </label>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Estado
+              </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'active' | 'settled' | 'paused')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               >
                 <option value="active">Activa</option>
                 <option value="settled">Liquidada</option>
@@ -502,14 +524,14 @@ export const DebtsView: React.FC = () => {
 
           {state.accounts.length > 0 && (
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                <Landmark className="w-3.5 h-3.5 text-blue-600" />
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Conta / Banco de Pagamento (Opcional)</span>
               </label>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               >
                 <option value="">Sem conta específica</option>
                 {state.accounts.map((acc) => (
@@ -522,28 +544,30 @@ export const DebtsView: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Observações</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Observações
+            </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl"
+              className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm"
+              className="min-h-[44px] px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
             >
-              {editingDebt ? 'Guardar Alterações' : 'Criar Dívida'}
+              {editingDebt ? 'Guardar' : 'Criar Dívida'}
             </button>
           </div>
         </form>
@@ -558,7 +582,7 @@ export const DebtsView: React.FC = () => {
         >
           <form onSubmit={handlePaySubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Valor a Pagar / Amortizar (Kz) *
               </label>
               <input
@@ -568,20 +592,20 @@ export const DebtsView: React.FC = () => {
                 required
                 value={paymentAmount}
                 onChange={(e) => setPaymentAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold tabular-nums"
               />
             </div>
 
             {state.accounts.length > 0 && (
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
-                  <Landmark className="w-3.5 h-3.5 text-blue-600" />
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <Landmark className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>Conta / Banco de Saída</span>
                 </label>
                 <select
                   value={paymentAccountId}
                   onChange={(e) => setPaymentAccountId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
                 >
                   <option value="">Sem conta específica</option>
                   {state.accounts.map((acc) => (
@@ -594,29 +618,31 @@ export const DebtsView: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Notas (Opcional)</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Notas (Opcional)
+              </label>
               <input
                 type="text"
                 value={paymentNotes}
                 onChange={(e) => setPaymentNotes(e.target.value)}
                 placeholder="Ex: Amortização extraordinária..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setIsPayModalOpen(false)}
-                className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm"
+                className="min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
               >
-                Confirmar Amortização
+                Confirmar
               </button>
             </div>
           </form>

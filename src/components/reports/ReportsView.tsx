@@ -114,45 +114,45 @@ export const ReportsView: React.FC = () => {
   const totalDebts = state.debts.reduce((sum, d) => sum + d.totalAmount, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 shrink-0">
               <History className="w-5 h-5" />
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Relatórios, Backup & Segurança
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
             Relatórios consolidados, exportação CSV/JSON com verificação de integridade e bloqueio por PIN offline
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => exportSimulationToCSV(simulatedYear)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Exportar CSV</span>
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span className="truncate">Exportar CSV</span>
           </button>
 
           <button
             onClick={exportBackup}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <Download className="w-4 h-4" />
-            <span>Backup (JSON)</span>
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">Backup (JSON)</span>
           </button>
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer"
+            className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-4 h-4 shrink-0" />
             <span>Restaurar Backup</span>
           </button>
 
@@ -168,10 +168,10 @@ export const ReportsView: React.FC = () => {
 
       {importStatus && (
         <div
-          className={`p-4 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
+          className={`p-3.5 sm:p-4 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
             importStatus.ok
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border-red-200 text-red-700'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300'
+              : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300'
           }`}
         >
           {importStatus.ok ? (
@@ -184,21 +184,21 @@ export const ReportsView: React.FC = () => {
       )}
 
       {/* Security (PIN) & Essential Expense Criteria */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* PIN Security Card */}
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Lock className="w-5 h-5 text-blue-600" />
+              <Lock className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Protecção Offline por PIN
               </h3>
             </div>
             <span
-              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
                 state.security?.pinEnabled
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
               }`}
             >
               {state.security?.pinEnabled ? 'Activo' : 'Desactivado'}
@@ -212,7 +212,9 @@ export const ReportsView: React.FC = () => {
           {pinMsg && (
             <div
               className={`p-3 rounded-xl text-xs font-semibold ${
-                pinMsg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                pinMsg.ok
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
               }`}
             >
               {pinMsg.text}
@@ -220,7 +222,7 @@ export const ReportsView: React.FC = () => {
           )}
 
           <form onSubmit={handlePinSubmit} className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="password"
                 inputMode="numeric"
@@ -230,7 +232,7 @@ export const ReportsView: React.FC = () => {
                 value={newPin}
                 onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="Novo PIN (4-6 dígitos)"
-                className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                className="px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
               <input
                 type="password"
@@ -241,16 +243,16 @@ export const ReportsView: React.FC = () => {
                 value={confirmPin}
                 onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
                 placeholder="Confirmar PIN"
-                className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                className="px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between gap-2 pt-1">
               {state.security?.pinEnabled ? (
                 <button
                   type="button"
                   onClick={disablePin}
-                  className="flex items-center gap-1.5 px-3 py-2 text-red-600 hover:bg-red-50 rounded-xl font-semibold cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-2.5 min-h-[42px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl font-semibold cursor-pointer"
                 >
                   <Unlock className="w-3.5 h-3.5" />
                   <span>Desactivar PIN</span>
@@ -261,7 +263,7 @@ export const ReportsView: React.FC = () => {
 
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold cursor-pointer"
+                className="px-4 py-2.5 min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold cursor-pointer"
               >
                 {state.security?.pinEnabled ? 'Alterar PIN' : 'Activar PIN'}
               </button>
@@ -270,9 +272,9 @@ export const ReportsView: React.FC = () => {
         </div>
 
         {/* Configurable Essential Expenses Criteria */}
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-teal-600" />
+            <SlidersHorizontal className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Critério de Despesas Essenciais
             </h3>
@@ -283,7 +285,7 @@ export const ReportsView: React.FC = () => {
           </p>
 
           <div className="space-y-3 text-xs">
-            <label className="flex items-center gap-2.5 cursor-pointer">
+            <label className="flex items-center gap-2.5 min-h-[36px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={state.essentialCriteria.includeFixed}
@@ -293,7 +295,7 @@ export const ReportsView: React.FC = () => {
                     includeFixed: e.target.checked,
                   })
                 }
-                className="accent-teal-600 w-4 h-4"
+                className="accent-teal-600 w-4 h-4 shrink-0"
               />
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Incluir todas as despesas fixas recorrentes
@@ -301,10 +303,10 @@ export const ReportsView: React.FC = () => {
             </label>
 
             <div>
-              <span className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <span className="block font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 Prioridades consideradas essenciais:
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                 {(['essential', 'high', 'medium', 'low'] as Priority[]).map((p) => {
                   const active = state.essentialCriteria.priorities.includes(p);
                   return (
@@ -312,7 +314,7 @@ export const ReportsView: React.FC = () => {
                       key={p}
                       type="button"
                       onClick={() => toggleEssentialPriority(p)}
-                      className={`px-3 py-1 rounded-xl border font-semibold cursor-pointer transition ${
+                      className={`px-3 py-2 min-h-[40px] rounded-xl border font-semibold cursor-pointer transition ${
                         active
                           ? 'bg-teal-600 text-white border-teal-600'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -335,34 +337,34 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Category Distribution Report */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between">
-          <div>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Distribuição por Categoria de Despesa
             </h3>
-            <p className="text-xs text-slate-500">Valores mensais comprometidos por área</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Valores mensais comprometidos por área</p>
           </div>
-          <span className="text-xs font-bold text-slate-900 dark:text-white">
+          <span className="text-xs font-bold text-slate-900 dark:text-white tabular-nums shrink-0">
             Total: {formatKwanza(totalExpensesAll)}
           </span>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           {Array.from(categorySummary.entries()).map(([catKey, data]) => {
             const label =
               EXPENSE_CATEGORY_LABELS[catKey as keyof typeof EXPENSE_CATEGORY_LABELS] || catKey;
             const pct = totalExpensesAll > 0 ? (data.planned / totalExpensesAll) * 100 : 0;
             return (
               <div key={catKey} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
                     {label}{' '}
-                    <span className="text-slate-400 font-normal">({data.count} despesa(s))</span>
+                    <span className="text-slate-400 font-normal">({data.count})</span>
                   </span>
-                  <span className="font-extrabold text-slate-900 dark:text-white">
+                  <span className="font-extrabold text-slate-900 dark:text-white tabular-nums shrink-0">
                     {formatKwanza(data.planned)}{' '}
-                    <span className="text-slate-500 font-semibold">({pct.toFixed(1)}%)</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold">({pct.toFixed(1)}%)</span>
                   </span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
@@ -375,43 +377,43 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Goals & Debts Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center gap-2 mb-4">
-            <Target className="w-5 h-5 text-purple-600" />
+            <Target className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Estado das Metas Financeiras
             </h3>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <span className="font-bold text-emerald-900 block">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50">
+              <span className="font-bold text-emerald-900 dark:text-emerald-200 block">
                 Metas Concluídas ({completedGoals.length})
               </span>
               <div className="mt-2 space-y-1">
                 {completedGoals.map((g) => (
-                  <p key={g.id} className="text-emerald-800">
+                  <p key={g.id} className="text-emerald-800 dark:text-emerald-300 tabular-nums">
                     ✓ <strong>{g.name}</strong> — {formatKwanza(g.targetAmount)}
                   </p>
                 ))}
                 {completedGoals.length === 0 && (
-                  <p className="text-emerald-700 italic">Nenhuma meta concluída ainda.</p>
+                  <p className="text-emerald-700 dark:text-emerald-400 italic">Nenhuma meta concluída ainda.</p>
                 )}
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200">
-              <span className="font-bold text-blue-900 block">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
+              <span className="font-bold text-blue-900 dark:text-blue-200 block">
                 Metas em Andamento ou Planeadas ({inProgressGoals.length})
               </span>
               <div className="mt-2 space-y-1.5">
                 {inProgressGoals.map((g) => (
-                  <div key={g.id} className="flex justify-between items-center text-blue-900">
-                    <span>
-                      • {g.name} (Início: {g.startMonth})
+                  <div key={g.id} className="flex justify-between items-center gap-2 text-blue-900 dark:text-blue-200">
+                    <span className="truncate">
+                      • {g.name} ({g.startMonth})
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold tabular-nums shrink-0">
                       {formatKwanza(g.currentAmount)} / {formatKwanza(g.targetAmount)}
                     </span>
                   </div>
@@ -421,18 +423,18 @@ export const ReportsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center gap-2 mb-4">
-            <CreditCard className="w-5 h-5 text-red-600" />
+            <CreditCard className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Amortização de Dívidas
             </h3>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-slate-500">Valor Inicial das Dívidas:</span>
-              <span className="text-base font-black text-slate-900 dark:text-white">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-3">
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-slate-500 dark:text-slate-400">Valor Inicial das Dívidas:</span>
+              <span className="text-base font-black text-slate-900 dark:text-white tabular-nums">
                 {formatKwanza(totalDebts)}
               </span>
             </div>
@@ -442,11 +444,11 @@ export const ReportsView: React.FC = () => {
                 key={d.id}
                 className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1"
               >
-                <div className="flex justify-between font-bold text-slate-900 dark:text-white">
-                  <span>{d.name}</span>
-                  <span className="text-red-600">{formatKwanza(d.remainingAmount)}</span>
+                <div className="flex justify-between gap-2 font-bold text-slate-900 dark:text-white">
+                  <span className="truncate">{d.name}</span>
+                  <span className="text-red-600 dark:text-red-400 tabular-nums shrink-0">{formatKwanza(d.remainingAmount)}</span>
                 </div>
-                <p className="text-slate-500 text-[11px]">
+                <p className="text-slate-500 dark:text-slate-400 text-[11px] tabular-nums">
                   Pagamento programado: {formatKwanza(d.monthlyPayment)}/mês • Início:{' '}
                   {formatMonthYear(d.startMonth)}
                 </p>
@@ -457,19 +459,19 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Reset Zone using ConfirmDialog instead of window.confirm */}
-      <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h4 className="text-sm font-bold text-slate-900 dark:text-white">Repor Dados Iniciais</h4>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Restaura as configurações de fábrica sugeridas. Faça um backup antes de repor.
           </p>
         </div>
 
         <button
           onClick={() => setConfirmResetOpen(true)}
-          className="flex items-center gap-1.5 px-4 py-2 border border-red-200 bg-white hover:bg-red-50 text-red-600 rounded-xl text-xs font-semibold transition cursor-pointer"
+          className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl text-xs font-semibold transition cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
           <span>Repor Dados Originais</span>
         </button>
       </div>

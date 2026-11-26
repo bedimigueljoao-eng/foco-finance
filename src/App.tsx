@@ -85,10 +85,10 @@ function MainLayout() {
       <Sidebar currentTab={currentTab} onSelectTab={(tab) => setCurrentTab(tab)} />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8">
         <Header onToggleMobileMenu={() => setIsMobileDrawerOpen(true)} />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
+        <main className="flex-1 px-3.5 py-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
           {renderActiveView()}
         </main>
       </div>
@@ -98,6 +98,7 @@ function MainLayout() {
         currentTab={currentTab}
         onSelectTab={(tab) => setCurrentTab(tab)}
         isOpenDrawer={isMobileDrawerOpen}
+        onOpenDrawer={() => setIsMobileDrawerOpen(true)}
         onCloseDrawer={() => setIsMobileDrawerOpen(false)}
       />
     </div>
