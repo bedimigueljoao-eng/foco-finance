@@ -1825,6 +1825,19 @@ export function applyLedgerReversal(
         error: `Não é possível estornar esta entrada porque parte do saldo já foi utilizada na subconta "${sub.name}" (saldo actual: ${roundKz(sub.balance)} Kz). Estorne primeiro a saída/gasto.`,
       };
     }
+    if (!sub && subId) {
+      const remainingOrphanBal = state.accounts.reduce(
+        (sum, acc) => sum + getSubAccountBalanceInAccount(acc.id, subId, state.ledger),
+        0
+      );
+      if (remainingOrphanBal < roundKz(target.amountKz)) {
+        return {
+          success: false,
+          nextState: state,
+          error: 'Esta subconta já foi removida e parte do valor já foi movimentada. Utilize «Limpar histórico órfão» ou elimine primeiro a despesa associada.',
+        };
+      }
+    }
   }
 
   const today = getTodayISO();
@@ -2109,11 +2122,41 @@ export function applyLedgerReversal(
     );
   } else if (target.type === 'sub_account_withdrawal') {
     const subId = target.subAccountId || target.relatedEntityId;
-    nextState.subAccounts = (nextState.subAccounts || []).map((sa) =>
-      sa.id !== subId
-        ? sa
-        : { ...sa, balance: roundKz(sa.balance) + roundKz(target.amountKz) }
-    );
+    const subExists = (nextState.subAccounts || []).some((sa) => sa.id === subId);
+    if (subExists) {
+      nextState.subAccounts = (nextState.subAccounts || []).map((sa) =>
+        sa.id !== subId
+          ? sa
+          : { ...sa, balance: roundKz(sa.balance) + roundKz(target.amountKz) }
+      );
+    } else if (subId) {
+      // Orphaned withdrawal from an already-deleted subaccount: return amount to personal_cash in origin bank
+      const destAccId = target.originAccountId;
+      const destAccName = resolveAccountName(nextState, destAccId) || target.originAccountName;
+      nextState.ledger = [
+        {
+          id: makeId('led'),
+          createdAt: new Date().toISOString(),
+          date: today,
+          month: target.month,
+          type: 'wallet_transfer',
+          amountKz: roundKz(target.amountKz),
+          originWallet: 'sub_accounts',
+          destinationWallet: 'personal_cash',
+          originAccountId: destAccId,
+          originAccountName: destAccName,
+          destinationAccountId: destAccId,
+          destinationAccountName: destAccName,
+          category: 'Subcontas',
+          description: `Devolução ao Caixa Pessoal (Estorno de despesa de subconta removida)`,
+          subAccountId: subId,
+          relatedEntityType: 'sub_account',
+          relatedEntityId: subId,
+          status: 'confirmed',
+        },
+        ...nextState.ledger,
+      ];
+    }
     let linkedExpenseIdToRemove: string | undefined;
     nextState.subAccountMovements = (nextState.subAccountMovements || []).map((m) => {
       if (m.ledgerEntryId === entryId) {
@@ -2493,78 +2536,226 @@ export function applySubAccountWithdrawal(
 }
 
 /**
- * Delete a SubAccount safely: if balance > 0, returns remaining balance back to personal_cash
- * in the holding bank(s) so zero funds are lost.
+ * Purge all transactions, movements, and auto-created expenses of a SubAccount (active or orphaned),
+ * returning any deposited/used personal funds cleanly back to the origin bank account(s).
+ */
+export function applyPurgeSubAccountHistory(state: AppState, subAccountId: string): OperationResult {
+  const relatedExpenseIds = new Set<string>();
+  for (const exp of state.expenses) {
+    if (exp.subAccountId === subAccountId) {
+      relatedExpenseIds.add(exp.id);
+    }
+  }
+  for (const mov of state.subAccountMovements || []) {
+    if (mov.subAccountId === subAccountId && mov.relatedExpenseId) {
+      relatedExpenseIds.add(mov.relatedExpenseId);
+    }
+  }
+
+  const directSubEntryIds = new Set<string>();
+  const goalWithdrawalIds = new Set<string>();
+
+  for (const entry of state.ledger) {
+    const matchesSub =
+      entry.subAccountId === subAccountId ||
+      (entry.relatedEntityType === 'sub_account' && entry.relatedEntityId === subAccountId) ||
+      (entry.destinationEntityType === 'sub_account' && entry.destinationEntityId === subAccountId);
+
+    if (!matchesSub) continue;
+
+    if (entry.type === 'goal_withdrawal') {
+      goalWithdrawalIds.add(entry.id);
+    } else if (
+      entry.type === 'sub_account_deposit' ||
+      entry.type === 'sub_account_withdrawal' ||
+      (entry.type === 'wallet_transfer' &&
+        (entry.originWallet === 'sub_accounts' || entry.destinationWallet === 'sub_accounts'))
+    ) {
+      directSubEntryIds.add(entry.id);
+    }
+  }
+
+  const extraExpenseLedgerIds = new Set<string>();
+  for (const exp of state.expenses) {
+    if (!relatedExpenseIds.has(exp.id)) continue;
+    for (const exec of Object.values(exp.monthExecutions || {})) {
+      if (exec.ledgerEntryId) extraExpenseLedgerIds.add(exec.ledgerEntryId);
+    }
+  }
+
+  const nextLedger: LedgerEntry[] = [];
+  for (const entry of state.ledger) {
+    if (directSubEntryIds.has(entry.id) || extraExpenseLedgerIds.has(entry.id)) {
+      continue;
+    }
+    if (
+      entry.type === 'reversal' &&
+      ((entry.reversedEntryId &&
+        (directSubEntryIds.has(entry.reversedEntryId) ||
+          extraExpenseLedgerIds.has(entry.reversedEntryId))) ||
+        (entry.relatedEntityType === 'sub_account' &&
+          entry.relatedEntityId === subAccountId &&
+          (!entry.reversedEntryId || !goalWithdrawalIds.has(entry.reversedEntryId))))
+    ) {
+      continue;
+    }
+
+    if (
+      entry.type === 'goal_withdrawal' &&
+      entry.destinationWallet === 'sub_accounts' &&
+      (entry.subAccountId === subAccountId || entry.destinationEntityId === subAccountId)
+    ) {
+      nextLedger.push({
+        ...entry,
+        destinationWallet: 'personal_cash',
+        subAccountId: undefined,
+        destinationEntityType: undefined,
+        destinationEntityId: undefined,
+        description: entry.description.includes('→ Subconta:')
+          ? entry.description.replace(/→ Subconta:.*$/, '→ Conta Livre (Subconta eliminada)')
+          : `${entry.description} (Subconta eliminada → Conta Livre)`,
+      });
+      continue;
+    }
+
+    nextLedger.push(entry);
+  }
+
+  return {
+    success: true,
+    nextState: {
+      ...state,
+      ledger: nextLedger,
+      expenses: state.expenses.filter((exp) => !relatedExpenseIds.has(exp.id)),
+      subAccounts: (state.subAccounts || []).filter((s) => s.id !== subAccountId),
+      subAccountMovements: (state.subAccountMovements || []).filter(
+        (m) => m.subAccountId !== subAccountId
+      ),
+    },
+  };
+}
+
+/**
+ * Delete a SubAccount and eliminate all of its transactions, expenses, and movements cleanly,
+ * returning all deposited/used money back to the origin bank account(s).
  */
 export function applyDeleteSubAccount(state: AppState, subAccountId: string): OperationResult {
   const sub = (state.subAccounts || []).find((s) => s.id === subAccountId);
   if (!sub) return { success: false, nextState: state, error: 'Subconta não encontrada.' };
+  return applyPurgeSubAccountHistory(state, subAccountId);
+}
+
+/**
+ * Delete an Expense safely: reverses any confirmed payments (whether from a bank's personal_cash
+ * or from a SubAccount) so the paid amount returns directly to the origin account/sub-account.
+ */
+export function applyDeleteExpense(state: AppState, expenseId: string): OperationResult {
+  const expense = state.expenses.find((e) => e.id === expenseId);
+  if (!expense) return { success: false, nextState: state, error: 'Despesa não encontrada.' };
+
+  let workingState = state;
+  const reversedIds = new Set<string>();
+
+  // 1. Reverse active sub-account withdrawal linked to this expense (if any)
+  for (const mov of workingState.subAccountMovements || []) {
+    if (mov.relatedExpenseId === expenseId && !mov.reversed && mov.ledgerEntryId) {
+      const entry = workingState.ledger.find((e) => e.id === mov.ledgerEntryId);
+      if (entry && entry.status === 'confirmed' && entry.type !== 'reversal') {
+        const res = applyLedgerReversal(
+          workingState,
+          mov.ledgerEntryId,
+          `Eliminação de despesa (${expense.name})`
+        );
+        if (!res.success) return res;
+        workingState = res.nextState;
+        reversedIds.add(mov.ledgerEntryId);
+      }
+    }
+  }
+
+  // 2. Reverse all confirmed monthExecutions ledger entries for this expense
+  for (const exec of Object.values(expense.monthExecutions || {})) {
+    if (exec.ledgerEntryId && !reversedIds.has(exec.ledgerEntryId)) {
+      const entry = workingState.ledger.find((e) => e.id === exec.ledgerEntryId);
+      if (entry && entry.status === 'confirmed' && entry.type !== 'reversal') {
+        const res = applyLedgerReversal(
+          workingState,
+          exec.ledgerEntryId,
+          `Eliminação de despesa (${expense.name})`
+        );
+        if (!res.success) return res;
+        workingState = res.nextState;
+        reversedIds.add(exec.ledgerEntryId);
+      }
+    }
+  }
+
+  // 3. Defensive check: reverse any other confirmed expense entry referencing this expenseId
+  const extraEntries = workingState.ledger.filter(
+    (e) =>
+      e.status === 'confirmed' &&
+      e.type === 'expense' &&
+      e.relatedEntityType === 'expense' &&
+      e.relatedEntityId === expenseId &&
+      !reversedIds.has(e.id)
+  );
+  for (const extra of extraEntries) {
+    const res = applyLedgerReversal(
+      workingState,
+      extra.id,
+      `Eliminação de despesa (${expense.name})`
+    );
+    if (!res.success) return res;
+    workingState = res.nextState;
+    reversedIds.add(extra.id);
+  }
+
+  return {
+    success: true,
+    nextState: {
+      ...workingState,
+      expenses: workingState.expenses.filter((exp) => exp.id !== expenseId),
+    },
+  };
+}
+
+/**
+ * Delete a Financial Goal safely: if currentAmount > 0, returns the accumulated funds
+ * back to personal_cash in the goal's account so no money stays trapped.
+ */
+export function applyDeleteGoal(state: AppState, goalId: string): OperationResult {
+  const goal = state.goals.find((g) => g.id === goalId);
+  if (!goal) return { success: false, nextState: state, error: 'Meta não encontrada.' };
 
   let ledger = [...state.ledger];
-  const remaining = roundKz(sub.balance);
+  const remaining = roundKz(goal.currentAmount);
 
   if (remaining > 0) {
     const today = getTodayISO();
-    const month = state.selectedMonth;
-    // Return funds per bank where held, fallback to default account or unassigned
-    let returned = 0;
-    for (const acc of state.accounts) {
-      const balInAcc = getSubAccountBalanceInAccount(acc.id, sub.id, ledger);
-      const returnFromAcc = Math.min(remaining - returned, Math.max(0, balInAcc));
-      if (returnFromAcc > 0) {
-        ledger = [
-          {
-            id: makeId('led'),
-            createdAt: new Date().toISOString(),
-            date: today,
-            month,
-            type: 'wallet_transfer',
-            amountKz: returnFromAcc,
-            originWallet: 'sub_accounts',
-            destinationWallet: 'personal_cash',
-            originAccountId: acc.id,
-            originAccountName: acc.name,
-            destinationAccountId: acc.id,
-            destinationAccountName: acc.name,
-            category: 'Subcontas',
-            description: `Encerramento Subconta (${sub.name}) — Devolução ao Caixa Pessoal`,
-            subAccountId: sub.id,
-            relatedEntityType: 'sub_account',
-            relatedEntityId: sub.id,
-            status: 'confirmed',
-          },
-          ...ledger,
-        ];
-        returned += returnFromAcc;
-      }
-    }
-    const leftover = remaining - returned;
-    if (leftover > 0) {
-      const fallbackAccName = resolveAccountName(state, sub.accountId);
-      ledger = [
-        {
-          id: makeId('led'),
-          createdAt: new Date().toISOString(),
-          date: today,
-          month,
-          type: 'wallet_transfer',
-          amountKz: leftover,
-          originWallet: 'sub_accounts',
-          destinationWallet: 'personal_cash',
-          originAccountId: sub.accountId,
-          originAccountName: fallbackAccName,
-          destinationAccountId: sub.accountId,
-          destinationAccountName: fallbackAccName,
-          category: 'Subcontas',
-          description: `Encerramento Subconta (${sub.name}) — Devolução ao Caixa Pessoal`,
-          subAccountId: sub.id,
-          relatedEntityType: 'sub_account',
-          relatedEntityId: sub.id,
-          status: 'confirmed',
-        },
-        ...ledger,
-      ];
-    }
+    const targetAccountId = goal.accountId;
+    const targetAccountName = resolveAccountName(state, targetAccountId);
+    ledger = [
+      {
+        id: makeId('led'),
+        createdAt: new Date().toISOString(),
+        date: today,
+        month: state.selectedMonth,
+        type: 'goal_withdrawal',
+        amountKz: remaining,
+        originWallet: 'goals_savings',
+        destinationWallet: 'personal_cash',
+        originAccountId: targetAccountId,
+        originAccountName: targetAccountName,
+        destinationAccountId: targetAccountId,
+        destinationAccountName: targetAccountName,
+        category: goal.category,
+        description: `Eliminação de meta (${goal.name}) — Libertação para Conta Livre`,
+        relatedEntityType: 'goal',
+        relatedEntityId: goal.id,
+        status: 'confirmed',
+      },
+      ...ledger,
+    ];
   }
 
   return {
@@ -2572,10 +2763,7 @@ export function applyDeleteSubAccount(state: AppState, subAccountId: string): Op
     nextState: {
       ...state,
       ledger,
-      subAccounts: (state.subAccounts || []).filter((s) => s.id !== subAccountId),
-      subAccountMovements: (state.subAccountMovements || []).filter(
-        (m) => m.subAccountId !== subAccountId
-      ),
+      goals: state.goals.filter((g) => g.id !== goalId),
     },
   };
 }

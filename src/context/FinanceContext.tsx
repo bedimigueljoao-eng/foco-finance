@@ -40,6 +40,8 @@ import {
   applyDebtExecution,
   applyDebtManualPayment,
   applyDeleteEmergencyTransaction,
+  applyDeleteExpense,
+  applyDeleteGoal,
   applyDeleteLoan,
   applyDeleteSubAccount,
   applyDeleteThirdPartyPerson,
@@ -51,6 +53,7 @@ import {
   applyIncomeExecution,
   applyLedgerReversal,
   applyLoanRepayment,
+  applyPurgeSubAccountHistory,
   applyRedefineEmergencyFund,
   applySubAccountDeposit,
   applySubAccountWithdrawal,
@@ -230,6 +233,7 @@ interface FinanceContextType {
     updates: Partial<Pick<SubAccount, 'name' | 'category' | 'accountId' | 'notes'>>
   ) => void;
   deleteSubAccount: (id: string) => ActionFeedback;
+  purgeOrphanedSubAccount: (subAccountId: string) => ActionFeedback;
   depositToSubAccount: (params: {
     subAccountId: string;
     amount: number;
@@ -615,10 +619,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const deleteExpense = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      expenses: prev.expenses.filter((exp) => exp.id !== id),
-    }));
+    setState((prev) => applyDeleteExpense(prev, id).nextState);
   };
 
   const togglePauseExpense = (id: string) => {
@@ -693,10 +694,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const deleteGoal = (id: string): { success: boolean; message?: string } => {
     const goal = state.goals.find((g) => g.id === id);
     if (!goal) return { success: false, message: 'Meta não encontrada.' };
-    setState((prev) => ({
-      ...prev,
-      goals: prev.goals.filter((g) => g.id !== id),
-    }));
+    setState((prev) => applyDeleteGoal(prev, id).nextState);
     return { success: true };
   };
 
@@ -923,6 +921,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const deleteSubAccount: FinanceContextType['deleteSubAccount'] = (id) => {
     const res = applyDeleteSubAccount(state, id);
+    if (res.success) setState(res.nextState);
+    return { success: res.success, error: res.error };
+  };
+
+  const purgeOrphanedSubAccount: FinanceContextType['purgeOrphanedSubAccount'] = (subAccountId) => {
+    const res = applyPurgeSubAccountHistory(state, subAccountId);
     if (res.success) setState(res.nextState);
     return { success: res.success, error: res.error };
   };
@@ -1276,6 +1280,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         addSubAccount,
         updateSubAccount,
         deleteSubAccount,
+        purgeOrphanedSubAccount,
         depositToSubAccount,
         withdrawFromSubAccount,
         addThirdPartyPerson,

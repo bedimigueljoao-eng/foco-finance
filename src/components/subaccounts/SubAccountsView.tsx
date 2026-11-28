@@ -772,11 +772,7 @@ export const SubAccountsView: React.FC = () => {
             }
           }}
           title="Eliminar Subconta"
-          message={
-            subToDelete.balance > 0
-              ? `Deseja eliminar a subconta "${subToDelete.name}"? O saldo restante de ${formatKwanza(subToDelete.balance)} será devolvido automaticamente ao seu Caixa Pessoal no respectivo banco.`
-              : `Deseja eliminar a subconta "${subToDelete.name}"?`
-          }
+          message={`Deseja eliminar a subconta "${subToDelete.name}"? Todo o histórico de movimentos e despesas geradas por esta subconta será eliminado e os valores colocados serão devolvidos ao seu Caixa Pessoal nos respectivos bancos.`}
           confirmText="Eliminar Subconta"
           isDestructive={true}
         />

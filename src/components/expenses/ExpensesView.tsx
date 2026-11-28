@@ -793,7 +793,15 @@ export const ExpensesView: React.FC = () => {
             }
           }}
           title="Eliminar Despesa"
-          message={`Tem a certeza que deseja eliminar a despesa "${expenseToDelete.name}" (${formatKwanza(expenseToDelete.amount)})? O valor será removido do seu planeamento orçamental.`}
+          message={
+            expenseToDelete.subAccountId
+              ? `Esta despesa foi registada a partir da subconta "${expenseToDelete.subAccountName || 'Subconta'}". Ao eliminar, o valor de ${formatKwanza(expenseToDelete.amount)} será devolvido automaticamente ao saldo dessa subconta.`
+              : Object.values(expenseToDelete.monthExecutions || {}).some(
+                  (ex) => (ex.status === 'realizada' || ex.status === 'parcial') && ex.realizedAmount > 0
+                )
+              ? `Tem a certeza que deseja eliminar a despesa "${expenseToDelete.name}" (${formatKwanza(expenseToDelete.amount)})? Os pagamentos já realizados serão estornados e devolvidos à respectiva conta/banco de origem.`
+              : `Tem a certeza que deseja eliminar a despesa "${expenseToDelete.name}" (${formatKwanza(expenseToDelete.amount)})? O valor será removido do seu planeamento orçamental.`
+          }
           confirmText="Eliminar Despesa"
           cancelText="Cancelar"
           isDestructive={true}

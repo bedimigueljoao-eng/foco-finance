@@ -696,6 +696,17 @@ export function calculateMonthlyBreakdown(params: {
     .filter((e) => e.status === 'confirmed' && e.type === 'sub_account_deposit' && e.month === month)
     .reduce((sum, e) => sum + roundKz(e.amountKz), 0);
 
+  const subAccountReturnsToPersonalCashThisMonth = ledger
+    .filter(
+      (e) =>
+        e.status === 'confirmed' &&
+        e.type === 'wallet_transfer' &&
+        e.originWallet === 'sub_accounts' &&
+        e.destinationWallet === 'personal_cash' &&
+        e.month === month
+    )
+    .reduce((sum, e) => sum + roundKz(e.amountKz), 0);
+
   const nonSubAccountProjectedExpenses = expensesList
     .filter((e) => !e.item.subAccountId)
     .reduce(
@@ -751,7 +762,8 @@ export function calculateMonthlyBreakdown(params: {
     subAccountDepositsThisMonth +
     totalCashReducingAllocations -
     efWithdrawalsThisMonth -
-    goalWithdrawalsToPersonalCashThisMonth;
+    goalWithdrawalsToPersonalCashThisMonth -
+    subAccountReturnsToPersonalCashThisMonth;
 
   const totalRealizedOutflows =
     nonSubAccountRealizedExpenses +
@@ -773,7 +785,8 @@ export function calculateMonthlyBreakdown(params: {
   const realizedNetCashFlow =
     realizedIncomeSum +
     efWithdrawalsThisMonth +
-    goalWithdrawalsToPersonalCashThisMonth -
+    goalWithdrawalsToPersonalCashThisMonth +
+    subAccountReturnsToPersonalCashThisMonth -
     totalRealizedOutflows;
   const realizedFinalBalance = initialRealizedBalance + realizedNetCashFlow;
 

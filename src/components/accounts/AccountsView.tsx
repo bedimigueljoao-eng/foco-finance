@@ -15,9 +15,10 @@ import {
   AlertCircle,
   Eye,
   Archive,
+  RotateCcw,
 } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
-import { AccountLocation, AccountSummary, AccountType } from '../../types/finance';
+import { AccountLocation, AccountSummary, AccountType, LedgerEntry } from '../../types/finance';
 import {
   ACCOUNT_TYPE_LABELS,
   formatDatePT,
@@ -53,6 +54,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
     updateAccount,
     deleteAccount,
     transferBetweenAccounts,
+    reverseLedgerEntry,
+    purgeOrphanedSubAccount,
   } = useFinance();
 
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
@@ -84,6 +87,12 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
   const [transferDate, setTransferDate] = useState(getTodayISO());
   const [transferNotes, setTransferNotes] = useState('');
   const [transferError, setTransferError] = useState<string | null>(null);
+
+  // Reversal / Orphan SubAccount Purge state
+  const [reversalTarget, setReversalTarget] = useState<LedgerEntry | null>(null);
+  const [reversalReason, setReversalReason] = useState('Estorno / correcção de movimento');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [orphanSubToPurge, setOrphanSubToPurge] = useState<string | null>(null);
 
   const openAddModal = () => {
     setEditingAccount(null);
@@ -179,6 +188,28 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           e.destinationAccountId === activeDrilldown.account.id
       )
     : [];
+
+  const activeSubAccountIds = new Set((state.subAccounts || []).map((sa) => sa.id));
+  const getOrphanSubIdForEntry = (entry: LedgerEntry): string | null => {
+    if (entry.type === 'goal_withdrawal') return null;
+    const isSubRelated =
+      entry.type === 'sub_account_deposit' ||
+      entry.type === 'sub_account_withdrawal' ||
+      entry.originWallet === 'sub_accounts' ||
+      entry.destinationWallet === 'sub_accounts' ||
+      entry.relatedEntityType === 'sub_account';
+    if (!isSubRelated) return null;
+    const subId = entry.subAccountId || (entry.relatedEntityType === 'sub_account' ? entry.relatedEntityId : undefined);
+    if (subId && !activeSubAccountIds.has(subId)) return subId;
+    return null;
+  };
+  const orphanSubIdsInDrilldown = Array.from(
+    new Set(
+      drilldownMovements
+        .map(getOrphanSubIdForEntry)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -402,12 +433,40 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
 
           {/* Ledger Entries for this account */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30">
               <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                 Movimentações em {activeDrilldown.account.name} ({drilldownMovements.length})
               </h4>
-              <span className="text-[11px] text-slate-400 shrink-0">Extrato por Banco</span>
+              <div className="flex items-center gap-2">
+                {orphanSubIdsInDrilldown.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setOrphanSubToPurge(orphanSubIdsInDrilldown[0])}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-bold hover:bg-amber-100 dark:hover:bg-amber-950 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Limpar histórico de subconta removida</span>
+                  </button>
+                )}
+                <span className="text-[11px] text-slate-400 shrink-0">Extrato por Banco</span>
+              </div>
             </div>
+
+            {actionError && (
+              <div className="m-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{actionError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="text-xs font-bold underline cursor-pointer shrink-0"
+                >
+                  Fechar
+                </button>
+              </div>
+            )}
 
             {drilldownMovements.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-400">
@@ -419,6 +478,8 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                   const isReversed = entry.status === 'reversed';
                   const isOrigin = entry.originAccountId === activeDrilldown.account.id;
                   const isDest = entry.destinationAccountId === activeDrilldown.account.id;
+                  const orphanSubId = getOrphanSubIdForEntry(entry);
+                  const canReverse = entry.status === 'confirmed' && entry.type !== 'reversal';
                   const directionBadge =
                     isOrigin && isDest
                       ? 'Movimento Interno'
@@ -452,6 +513,11 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                           <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
                             {LEDGER_TYPE_LABELS[entry.type]}
                           </span>
+                          {orphanSubId && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                              Subconta eliminada
+                            </span>
+                          )}
                         </div>
                         <span className="text-[11px] text-slate-400 block">
                           {formatDatePT(entry.date)} • {WALLET_LABELS[entry.originWallet]} &rarr;{' '}
@@ -461,18 +527,43 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
                             : ''}
                         </span>
                       </div>
-                      <span
-                        className={`text-sm sm:text-base font-black whitespace-nowrap tabular-nums ${
-                          isOrigin && isDest
-                            ? 'text-purple-700 dark:text-purple-400'
-                            : isDest
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-rose-600 dark:text-rose-400'
-                        }`}
-                      >
-                        {isOrigin && isDest ? '' : isDest ? '+' : '-'}
-                        {formatKwanza(entry.amountKz)}
-                      </span>
+                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        <span
+                          className={`text-sm sm:text-base font-black whitespace-nowrap tabular-nums ${
+                            isOrigin && isDest
+                              ? 'text-purple-700 dark:text-purple-400'
+                              : isDest
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {isOrigin && isDest ? '' : isDest ? '+' : '-'}
+                          {formatKwanza(entry.amountKz)}
+                        </span>
+                        {orphanSubId ? (
+                          <button
+                            type="button"
+                            onClick={() => setOrphanSubToPurge(orphanSubId)}
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-amber-600 hover:text-red-600 hover:bg-red-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                            title="Eliminar histórico desta subconta removida"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        ) : canReverse ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError(null);
+                              setReversalTarget(entry);
+                              setReversalReason('Estorno / correcção de movimento');
+                            }}
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
+                            title="Estornar movimento"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })}
@@ -888,6 +979,80 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           confirmText="Remover Conta"
           isDestructive={true}
         />
+      )}
+
+      {/* Confirm Orphan SubAccount History Cleanup */}
+      {orphanSubToPurge && (
+        <ConfirmDialog
+          isOpen={!!orphanSubToPurge}
+          onClose={() => setOrphanSubToPurge(null)}
+          onConfirm={() => {
+            const res = purgeOrphanedSubAccount(orphanSubToPurge);
+            if (!res.success && res.error) setActionError(res.error);
+            setOrphanSubToPurge(null);
+          }}
+          title="Limpar Histórico de Subconta Removida"
+          message="Esta movimentação pertence a uma subconta que já foi eliminada anteriormente. Ao limpar, todas as entradas, saídas e despesas dessa subconta serão removidas do histórico e os valores colocados voltarão directamente ao Caixa Pessoal deste banco."
+          confirmText="Limpar Histórico e Devolver"
+          isDestructive={true}
+        />
+      )}
+
+      {/* Reversal Modal */}
+      {reversalTarget && (
+        <Modal
+          isOpen={!!reversalTarget}
+          onClose={() => setReversalTarget(null)}
+          title="Estornar Movimento"
+          subtitle={`${reversalTarget.description} (${formatKwanza(reversalTarget.amountKz)})`}
+          maxWidth="max-w-md"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const res = reverseLedgerEntry(
+                reversalTarget.id,
+                reversalReason.trim() || 'Estorno manual'
+              );
+              if (!res.success && res.error) {
+                setActionError(res.error);
+              }
+              setReversalTarget(null);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Motivo do Estorno *
+              </label>
+              <input
+                type="text"
+                required
+                value={reversalReason}
+                onChange={(e) => setReversalReason(e.target.value)}
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm"
+              />
+              <span className="text-[11px] text-slate-400 mt-1 block">
+                O valor será revertido automaticamente para a conta/carteira de origem.
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setReversalTarget(null)}
+                className="min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-xl cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl cursor-pointer"
+              >
+                Confirmar Estorno
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );
