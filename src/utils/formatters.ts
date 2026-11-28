@@ -209,10 +209,26 @@ export const GOAL_CATEGORY_LABELS: Record<GoalCategory, string> = {
 };
 
 export const GOAL_STATUS_LABELS: Record<GoalStatus, { label: string; color: string }> = {
-  not_started: { label: 'Não iniciado', color: 'bg-slate-100 text-slate-700 border-slate-300' },
-  in_progress: { label: 'Em andamento', color: 'bg-blue-50 text-blue-700 border-blue-300' },
-  completed: { label: 'Concluído', color: 'bg-emerald-50 text-emerald-700 border-emerald-300' },
-  paused: { label: 'Pausado', color: 'bg-amber-50 text-amber-700 border-amber-300' },
+  not_started: {
+    label: 'Não iniciada',
+    color: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
+  },
+  in_progress: {
+    label: 'Em andamento',
+    color: 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800',
+  },
+  completed: {
+    label: 'Alcançada',
+    color: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+  },
+  withdrawn: {
+    label: 'Levantada',
+    color: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800',
+  },
+  paused: {
+    label: 'Pausada',
+    color: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800',
+  },
 };
 
 export const EXECUTION_STATUS_LABELS = {

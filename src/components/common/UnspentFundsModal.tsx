@@ -192,11 +192,13 @@ export const UnspentFundsModal: React.FC<UnspentFundsModalProps> = ({ isOpen, on
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 >
                   <option value="">Escolha a meta...</option>
-                  {state.goals.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} (Acumulado: {formatKwanza(g.currentAmount)} de {formatKwanza(g.targetAmount)})
-                    </option>
-                  ))}
+                  {state.goals
+                    .filter((g) => g.status !== 'withdrawn')
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name} (Acumulado: {formatKwanza(g.currentAmount)} de {formatKwanza(g.targetAmount)})
+                      </option>
+                    ))}
                 </select>
               </div>
             )}

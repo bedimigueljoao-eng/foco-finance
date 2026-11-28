@@ -40,6 +40,7 @@ import {
   EXPENSE_CATEGORY_LABELS,
   roundKz,
 } from '../../utils/formatters';
+import { calculateGoalsSummary } from '../../utils/calculations';
 import { AlertBanner } from '../common/AlertBanner';
 import { UnspentFundsModal } from '../common/UnspentFundsModal';
 import { NavTab } from '../layout/Sidebar';
@@ -114,11 +115,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
     });
   }
 
+  const goalsSummary = calculateGoalsSummary(state.goals);
+
   // 2. Timeline chart data (12 months) with accurate cumulative Goals & Emergency Fund trajectories
   const simStartMonth = simulatedYear[0]?.month || state.selectedMonth;
   const simEndMonth = simulatedYear[simulatedYear.length - 1]?.month || state.selectedMonth;
   const goalsRunningMap = new Map<string, number>();
   for (const g of state.goals) {
+    if (g.status === 'withdrawn') {
+      goalsRunningMap.set(g.id, 0);
+      continue;
+    }
     let appliedInWindow = 0;
     if (g.monthExecutions) {
       for (const [m, exec] of Object.entries(g.monthExecutions)) {
@@ -137,7 +144,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
 
   const timelineData = simulatedYear.map((m) => {
     for (const gc of m.goalsContributions) {
-      goalsRunningMap.set(gc.goal.id, gc.accumulatedAfter);
+      if (gc.goal.status !== 'withdrawn') {
+        goalsRunningMap.set(gc.goal.id, gc.accumulatedAfter);
+      }
     }
     const cumulativeGoalsTotal = Array.from(goalsRunningMap.values()).reduce(
       (sum, v) => sum + v,
@@ -430,8 +439,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab }) =
             <p className="text-base sm:text-xl font-black text-purple-800 dark:text-purple-400 tracking-tight tabular-nums">
               {formatKwanza(executiveSummary.goalsAccumulatedTotal)}
             </p>
-            <span className="text-[10px] sm:text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1 block truncate">
-              {state.goals.length} meta(s) definidas
+            <span className="text-[10px] sm:text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1 block truncate tabular-nums">
+              {goalsSummary.totalPlannedTarget > 0
+                ? `${goalsSummary.overallProgressPercent}% de ${formatKwanza(goalsSummary.totalPlannedTarget)}`
+                : goalsSummary.withdrawnCount > 0
+                ? `${goalsSummary.withdrawnCount} meta(s) levantada(s)`
+                : `${state.goals.length} meta(s) definidas`}
             </span>
           </div>
 

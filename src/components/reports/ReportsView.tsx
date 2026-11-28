@@ -105,11 +105,12 @@ export const ReportsView: React.FC = () => {
     0
   );
 
+  const withdrawnGoals = state.goals.filter((g) => g.status === 'withdrawn');
   const completedGoals = state.goals.filter(
-    (g) => g.status === 'completed' || g.currentAmount >= g.targetAmount
+    (g) => g.status === 'completed' || (g.status !== 'withdrawn' && g.targetAmount > 0 && g.currentAmount >= g.targetAmount)
   );
   const inProgressGoals = state.goals.filter(
-    (g) => g.status !== 'completed' && g.currentAmount < g.targetAmount
+    (g) => g.status !== 'completed' && g.status !== 'withdrawn' && g.currentAmount < g.targetAmount
   );
   const totalDebts = state.debts.reduce((sum, d) => sum + d.totalAmount, 0);
 
@@ -389,19 +390,36 @@ export const ReportsView: React.FC = () => {
           <div className="space-y-3 text-xs">
             <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50">
               <span className="font-bold text-emerald-900 dark:text-emerald-200 block">
-                Metas Concluídas ({completedGoals.length})
+                Metas Alcançadas ({completedGoals.length})
               </span>
               <div className="mt-2 space-y-1">
                 {completedGoals.map((g) => (
                   <p key={g.id} className="text-emerald-800 dark:text-emerald-300 tabular-nums">
-                    ✓ <strong>{g.name}</strong> — {formatKwanza(g.targetAmount)}
+                    ✓ <strong>{g.name}</strong> — {formatKwanza(g.currentAmount)} / {formatKwanza(g.targetAmount)}
                   </p>
                 ))}
                 {completedGoals.length === 0 && (
-                  <p className="text-emerald-700 dark:text-emerald-400 italic">Nenhuma meta concluída ainda.</p>
+                  <p className="text-emerald-700 dark:text-emerald-400 italic">
+                    Nenhuma meta alcançada aguardando levantamento.
+                  </p>
                 )}
               </div>
             </div>
+
+            {withdrawnGoals.length > 0 && (
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50">
+                <span className="font-bold text-indigo-900 dark:text-indigo-200 block">
+                  Metas Levantadas / Encerradas ({withdrawnGoals.length})
+                </span>
+                <div className="mt-2 space-y-1">
+                  {withdrawnGoals.map((g) => (
+                    <p key={g.id} className="text-indigo-800 dark:text-indigo-300 tabular-nums">
+                      ✓ <strong>{g.name}</strong> — Conquistada e levantada ({formatKwanza(g.withdrawnAmount || g.targetAmount)})
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
               <span className="font-bold text-blue-900 dark:text-blue-200 block">

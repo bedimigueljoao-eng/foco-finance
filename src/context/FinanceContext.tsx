@@ -14,6 +14,7 @@ import {
   Expense,
   ExpenseCategory,
   FinancialGoal,
+  GoalWithdrawalDestinationType,
   Income,
   LoanCounterpartyType,
   LoansGlobalSummary,
@@ -150,7 +151,11 @@ interface FinanceContextType {
     id: string,
     deltaAmount: number,
     notes?: string,
-    accountId?: string
+    accountId?: string,
+    options?: {
+      destinationType?: GoalWithdrawalDestinationType;
+      destinationEntityId?: string;
+    }
   ) => ActionFeedback;
   setGoalExecution: (
     goalId: string,
@@ -641,15 +646,26 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // --- Goals ---
   const addGoal = (goal: Omit<FinancialGoal, 'id'>) => {
     const newId = `goal-${Date.now()}`;
+    const target = roundKz(goal.targetAmount);
+    const current = roundKz(goal.currentAmount);
+    const reached = target > 0 && current >= target;
+    const status =
+      goal.status === 'withdrawn'
+        ? 'withdrawn'
+        : reached || goal.status === 'completed'
+        ? 'completed'
+        : goal.status;
     setState((prev) => ({
       ...prev,
       goals: [
         ...prev.goals,
         {
           ...goal,
-          targetAmount: roundKz(goal.targetAmount),
-          currentAmount: roundKz(goal.currentAmount),
+          targetAmount: target,
+          currentAmount: current,
           monthlyContribution: roundKz(goal.monthlyContribution),
+          status,
+          achievedAt: status === 'completed' ? goal.achievedAt || getTodayISO() : goal.achievedAt,
           id: newId,
           movements: [],
         },
@@ -660,7 +676,17 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateGoal = (id: string, updates: Partial<FinancialGoal>) => {
     setState((prev) => ({
       ...prev,
-      goals: prev.goals.map((g) => (g.id === id ? { ...g, ...updates } : g)),
+      goals: prev.goals.map((g) => {
+        if (g.id !== id) return g;
+        const merged = { ...g, ...updates };
+        if (g.status === 'withdrawn' && updates.status !== 'in_progress') {
+          merged.status = 'withdrawn';
+        } else if (merged.targetAmount > 0 && merged.currentAmount >= merged.targetAmount && merged.status !== 'withdrawn') {
+          merged.status = 'completed';
+          merged.achievedAt = merged.achievedAt || getTodayISO();
+        }
+        return merged;
+      }),
     }));
   };
 
@@ -678,7 +704,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     id: string,
     deltaAmount: number,
     notes?: string,
-    accountId?: string
+    accountId?: string,
+    options?: {
+      destinationType?: GoalWithdrawalDestinationType;
+      destinationEntityId?: string;
+    }
   ): ActionFeedback => {
     const type = deltaAmount >= 0 ? 'deposit' : 'withdrawal';
     const res = applyGoalManualMovement(
@@ -688,7 +718,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       Math.abs(deltaAmount),
       state.selectedMonth,
       notes,
-      accountId
+      accountId,
+      options
     );
     if (res.success) setState(res.nextState);
     return { success: res.success, error: res.error };

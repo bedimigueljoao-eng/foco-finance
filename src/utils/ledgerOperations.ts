@@ -8,6 +8,8 @@ import {
   ExecutionStatus,
   Expense,
   ExpenseCategory,
+  GoalStatus,
+  GoalWithdrawalDestinationType,
   LedgerEntry,
   Loan,
   LoanCounterpartyType,
@@ -367,6 +369,9 @@ export function applyGoalExecution(
 ): OperationResult {
   const goal = state.goals.find((g) => g.id === goalId);
   if (!goal) return { success: false, nextState: state, error: 'Meta não encontrada.' };
+  if (goal.status === 'withdrawn') {
+    return { success: false, nextState: state, error: 'Esta meta já foi alcançada e levantada.' };
+  }
 
   const prevExec = goal.monthExecutions?.[month];
   const prevRealized =
@@ -426,7 +431,13 @@ export function applyGoalExecution(
   }
 
   const nextCurrentAmount = Math.max(0, baseAccumulated + newRealized);
-  const nextStatus = nextCurrentAmount >= goal.targetAmount ? 'completed' : goal.status === 'completed' ? 'in_progress' : goal.status;
+  const reachedNow = nextCurrentAmount >= goal.targetAmount && goal.targetAmount > 0;
+  const nextStatus: GoalStatus =
+    reachedNow || goal.status === 'completed'
+      ? 'completed'
+      : goal.status === 'paused'
+      ? 'paused'
+      : 'in_progress';
 
   const nextState: AppState = {
     ...state,
@@ -438,6 +449,7 @@ export function applyGoalExecution(
             ...g,
             currentAmount: nextCurrentAmount,
             status: nextStatus,
+            achievedAt: nextStatus === 'completed' ? g.achievedAt || today : g.achievedAt,
             monthExecutions: {
               ...(g.monthExecutions || {}),
               [month]: {
@@ -455,7 +467,7 @@ export function applyGoalExecution(
 }
 
 /**
- * Manual Goal Deposit or Withdrawal (records movement + LedgerEntry)
+ * Manual Goal Deposit or Withdrawal (records movement + LedgerEntry + supports destination routing on withdrawal)
  */
 export function applyGoalManualMovement(
   state: AppState,
@@ -464,13 +476,26 @@ export function applyGoalManualMovement(
   amountInput: number,
   month: string,
   notes?: string,
-  accountIdOverride?: string
+  accountIdOverride?: string,
+  options?: {
+    destinationType?: GoalWithdrawalDestinationType;
+    destinationEntityId?: string;
+  }
 ): OperationResult {
   const goal = state.goals.find((g) => g.id === goalId);
   if (!goal) return { success: false, nextState: state, error: 'Meta não encontrada.' };
 
   const amount = roundKz(amountInput);
   if (amount <= 0) return { success: false, nextState: state, error: 'Valor inválido.' };
+
+  if (type === 'deposit' && goal.status === 'withdrawn') {
+    return {
+      success: false,
+      nextState: state,
+      error: 'Esta meta já foi alcançada e levantada. Crie uma nova meta se desejar poupar novamente.',
+    };
+  }
+
   if (type === 'withdrawal' && amount > goal.currentAmount) {
     return {
       success: false,
@@ -479,56 +504,276 @@ export function applyGoalManualMovement(
     };
   }
 
-  const targetAccountId = accountIdOverride ?? goal.accountId;
-  const targetAccountName = resolveAccountName(state, targetAccountId);
   const today = getTodayISO();
   const ledgerId = makeId('led');
+  const sourceAccountId = accountIdOverride ?? goal.accountId;
+  const sourceAccountName = resolveAccountName(state, sourceAccountId);
+
+  if (type === 'deposit') {
+    const entry: LedgerEntry = {
+      id: ledgerId,
+      createdAt: new Date().toISOString(),
+      date: today,
+      month,
+      type: 'goal_deposit',
+      amountKz: amount,
+      originWallet: 'personal_cash',
+      destinationWallet: 'goals_savings',
+      originAccountId: sourceAccountId,
+      originAccountName: sourceAccountName,
+      destinationAccountId: sourceAccountId,
+      destinationAccountName: sourceAccountName,
+      category: goal.category,
+      description: `Aporte directo meta: ${goal.name}`,
+      relatedEntityType: 'goal',
+      relatedEntityId: goal.id,
+      status: 'confirmed',
+      notes,
+    };
+
+    const newCurrent = Math.max(0, roundKz(goal.currentAmount) + amount);
+    const reachedTarget = newCurrent >= goal.targetAmount && goal.targetAmount > 0;
+    const nextStatus: GoalStatus =
+      reachedTarget || goal.status === 'completed'
+        ? 'completed'
+        : goal.status === 'paused'
+        ? 'paused'
+        : 'in_progress';
+
+    const movement = {
+      id: makeId('gmov'),
+      date: today,
+      month,
+      type: 'deposit' as const,
+      amount,
+      notes,
+      ledgerEntryId: ledgerId,
+    };
+
+    const nextState: AppState = {
+      ...state,
+      ledger: [entry, ...state.ledger],
+      goals: state.goals.map((g) =>
+        g.id !== goalId
+          ? g
+          : {
+              ...g,
+              currentAmount: newCurrent,
+              status: nextStatus,
+              achievedAt: nextStatus === 'completed' ? g.achievedAt || today : g.achievedAt,
+              movements: [movement, ...(g.movements || [])],
+            }
+      ),
+    };
+
+    return { success: true, nextState, createdLedgerId: ledgerId };
+  }
+
+  // --- WITHDRAWAL ---
+  const destinationType: GoalWithdrawalDestinationType =
+    options?.destinationType || 'personal_cash';
+  const destinationEntityId = options?.destinationEntityId;
+
+  let destinationWallet: LedgerEntry['destinationWallet'] = 'personal_cash';
+  let destinationAccountId: string | undefined = sourceAccountId;
+  let destinationAccountName: string | undefined = sourceAccountName;
+  let destinationName = sourceAccountName ? `Conta Livre (${sourceAccountName})` : 'Conta Livre';
+  let destinationEntityType: LedgerEntry['destinationEntityType'];
+  let subAccountId: string | undefined;
+
+  let updatedGoals = [...state.goals];
+  let updatedSubAccounts = [...(state.subAccounts || [])];
+  let updatedSubAccountMovements = [...(state.subAccountMovements || [])];
+  let updatedEmergencyFund = state.emergencyFund;
+
+  if (destinationType === 'goal') {
+    if (!destinationEntityId || destinationEntityId === goalId) {
+      return { success: false, nextState: state, error: 'Seleccione uma meta de destino válida.' };
+    }
+    const destGoal = state.goals.find((g) => g.id === destinationEntityId);
+    if (!destGoal) {
+      return { success: false, nextState: state, error: 'Meta de destino não encontrada.' };
+    }
+    if (destGoal.status === 'withdrawn') {
+      return {
+        success: false,
+        nextState: state,
+        error: 'Não é possível transferir para uma meta já encerrada.',
+      };
+    }
+    destinationWallet = 'goals_savings';
+    destinationEntityType = 'goal';
+    destinationAccountId = destGoal.accountId ?? sourceAccountId;
+    destinationAccountName = resolveAccountName(state, destinationAccountId);
+    destinationName = `Meta: ${destGoal.name}`;
+
+    const destNewCurrent = roundKz(destGoal.currentAmount) + amount;
+    const destReached = destNewCurrent >= destGoal.targetAmount && destGoal.targetAmount > 0;
+    const destMovement = {
+      id: makeId('gmov'),
+      date: today,
+      month,
+      type: 'deposit' as const,
+      amount,
+      notes: notes || `Transferência da meta "${goal.name}"`,
+      ledgerEntryId: ledgerId,
+    };
+
+    updatedGoals = updatedGoals.map((g) =>
+      g.id !== destGoal.id
+        ? g
+        : {
+            ...g,
+            currentAmount: destNewCurrent,
+            status: destReached || g.status === 'completed' ? 'completed' : 'in_progress',
+            achievedAt:
+              destReached || g.status === 'completed' ? g.achievedAt || today : g.achievedAt,
+            movements: [destMovement, ...(g.movements || [])],
+          }
+    );
+  } else if (destinationType === 'sub_account') {
+    if (!destinationEntityId) {
+      return { success: false, nextState: state, error: 'Seleccione uma subconta de destino.' };
+    }
+    const destSub = updatedSubAccounts.find((sa) => sa.id === destinationEntityId);
+    if (!destSub) {
+      return { success: false, nextState: state, error: 'Subconta de destino não encontrada.' };
+    }
+    destinationWallet = 'sub_accounts';
+    destinationEntityType = 'sub_account';
+    subAccountId = destSub.id;
+    destinationAccountId = destSub.accountId ?? sourceAccountId;
+    destinationAccountName = resolveAccountName(state, destinationAccountId);
+    destinationName = `Subconta: ${destSub.name}`;
+
+    updatedSubAccounts = updatedSubAccounts.map((sa) =>
+      sa.id === destSub.id ? { ...sa, balance: roundKz(sa.balance) + amount } : sa
+    );
+    const subMov: SubAccountMovement = {
+      id: makeId('submov'),
+      subAccountId: destSub.id,
+      subAccountName: destSub.name,
+      type: 'deposit',
+      amount,
+      date: today,
+      month,
+      accountId: destinationAccountId,
+      accountName: destinationAccountName,
+      reason: `Transferência da meta: ${goal.name}`,
+      notes,
+      ledgerEntryId: ledgerId,
+      createdAt: new Date().toISOString(),
+    };
+    updatedSubAccountMovements = [subMov, ...updatedSubAccountMovements];
+  } else if (destinationType === 'emergency') {
+    destinationWallet = 'emergency_fund';
+    destinationEntityType = 'emergency';
+    destinationAccountId = state.emergencyFund.accountId ?? sourceAccountId;
+    destinationAccountName = resolveAccountName(state, destinationAccountId);
+    destinationName = 'Fundo de Emergência';
+
+    const efTx = {
+      id: makeId('ef-tx'),
+      date: new Date().toISOString(),
+      month,
+      type: 'deposit' as const,
+      amount,
+      reason: `Transferência da meta: ${goal.name}${notes ? ` (${notes})` : ''}`,
+      ledgerEntryId: ledgerId,
+    };
+    updatedEmergencyFund = {
+      ...state.emergencyFund,
+      currentBalance: roundKz(state.emergencyFund.currentBalance) + amount,
+      transactions: [efTx, ...state.emergencyFund.transactions],
+    };
+  } else if (destinationType === 'external') {
+    destinationWallet = 'external';
+    destinationAccountId = undefined;
+    destinationAccountName = undefined;
+    destinationName = 'Uso / Investimento Externo';
+  }
+
+  const wasAchieved =
+    goal.status === 'completed' ||
+    (goal.targetAmount > 0 && roundKz(goal.currentAmount) >= roundKz(goal.targetAmount));
+  const newCurrent = Math.max(0, roundKz(goal.currentAmount) - amount);
+
+  let nextStatus: GoalStatus;
+  let nextWithdrawnAmount = goal.withdrawnAmount;
+  let nextWithdrawnAt = goal.withdrawnAt;
+  let nextAchievedAt = goal.achievedAt;
+
+  if (wasAchieved) {
+    nextAchievedAt = goal.achievedAt || today;
+    nextWithdrawnAmount = roundKz(goal.withdrawnAmount || 0) + amount;
+    if (newCurrent === 0) {
+      nextStatus = 'withdrawn';
+      nextWithdrawnAt = today;
+    } else {
+      // Meta alcançada com levantamento parcial NÃO volta a 'em andamento'
+      nextStatus = 'completed';
+    }
+  } else {
+    nextStatus = goal.status === 'paused' ? 'paused' : 'in_progress';
+  }
+
+  const movement = {
+    id: makeId('gmov'),
+    date: today,
+    month,
+    type: 'withdrawal' as const,
+    amount,
+    notes: notes || `Levantamento para ${destinationName}`,
+    ledgerEntryId: ledgerId,
+    destinationType,
+    destinationName,
+  };
+
   const entry: LedgerEntry = {
     id: ledgerId,
     createdAt: new Date().toISOString(),
     date: today,
     month,
-    type: type === 'deposit' ? 'goal_deposit' : 'goal_withdrawal',
+    type: 'goal_withdrawal',
     amountKz: amount,
-    originWallet: type === 'deposit' ? 'personal_cash' : 'goals_savings',
-    destinationWallet: type === 'deposit' ? 'goals_savings' : 'personal_cash',
-    originAccountId: targetAccountId,
-    originAccountName: targetAccountName,
-    destinationAccountId: targetAccountId,
-    destinationAccountName: targetAccountName,
+    originWallet: 'goals_savings',
+    destinationWallet,
+    originAccountId: goal.accountId ?? sourceAccountId,
+    originAccountName: resolveAccountName(state, goal.accountId ?? sourceAccountId),
+    destinationAccountId,
+    destinationAccountName,
+    subAccountId,
     category: goal.category,
-    description: `${type === 'deposit' ? 'Aporte directo' : 'Levantamento'} meta: ${goal.name}`,
+    description: `Levantamento meta: ${goal.name} → ${destinationName}`,
     relatedEntityType: 'goal',
     relatedEntityId: goal.id,
+    destinationEntityType,
+    destinationEntityId,
     status: 'confirmed',
     notes,
   };
 
-  const delta = type === 'deposit' ? amount : -amount;
-  const newCurrent = Math.max(0, roundKz(goal.currentAmount) + delta);
-  const movement = {
-    id: makeId('gmov'),
-    date: today,
-    month,
-    type,
-    amount,
-    notes,
-    ledgerEntryId: ledgerId,
-  };
+  updatedGoals = updatedGoals.map((g) =>
+    g.id !== goalId
+      ? g
+      : {
+          ...g,
+          currentAmount: newCurrent,
+          status: nextStatus,
+          achievedAt: nextAchievedAt,
+          withdrawnAt: nextWithdrawnAt,
+          withdrawnAmount: nextWithdrawnAmount,
+          movements: [movement, ...(g.movements || [])],
+        }
+  );
 
   const nextState: AppState = {
     ...state,
     ledger: [entry, ...state.ledger],
-    goals: state.goals.map((g) =>
-      g.id !== goalId
-        ? g
-        : {
-            ...g,
-            currentAmount: newCurrent,
-            status: newCurrent >= g.targetAmount ? 'completed' : 'in_progress',
-            movements: [movement, ...(g.movements || [])],
-          }
-    ),
+    goals: updatedGoals,
+    subAccounts: updatedSubAccounts,
+    subAccountMovements: updatedSubAccountMovements,
+    emergencyFund: updatedEmergencyFund,
   };
 
   return { success: true, nextState, createdLedgerId: ledgerId };
@@ -950,13 +1195,23 @@ export function applyUnspentAllocation(
   let updatedDebts = state.debts;
 
   if (allocation.targetType === 'goal' && allocation.targetId) {
+    const targetGoal = state.goals.find((g) => g.id === allocation.targetId);
+    if (targetGoal?.status === 'withdrawn') {
+      return {
+        success: false,
+        nextState: state,
+        error: 'Não é possível alocar saldo para uma meta já levantada/encerrada.',
+      };
+    }
     updatedGoals = state.goals.map((g) => {
       if (g.id !== allocation.targetId) return g;
       const newAmt = roundKz(g.currentAmount) + amount;
+      const reached = newAmt >= g.targetAmount && g.targetAmount > 0;
       return {
         ...g,
         currentAmount: newAmt,
-        status: newAmt >= g.targetAmount ? 'completed' : g.status,
+        status: reached || g.status === 'completed' ? 'completed' : g.status,
+        achievedAt: reached || g.status === 'completed' ? g.achievedAt || today : g.achievedAt,
       };
     });
   } else if (allocation.targetType === 'emergency') {
@@ -1616,23 +1871,76 @@ export function applyLedgerReversal(
     });
   } else if ((target.type === 'goal_deposit' || target.type === 'goal_withdrawal') && target.relatedEntityId) {
     nextState.goals = nextState.goals.map((g) => {
-      if (g.id !== target.relatedEntityId) return g;
-      const delta = target.type === 'goal_deposit' ? -target.amountKz : target.amountKz;
-      const newAmt = Math.max(0, roundKz(g.currentAmount) + delta);
-      const updatedExecs = { ...(g.monthExecutions || {}) };
-      if (updatedExecs[target.month]?.ledgerEntryId === entryId) {
-        updatedExecs[target.month] = { status: 'prevista', realizedAmount: 0 };
+      if (g.id === target.relatedEntityId) {
+        const delta = target.type === 'goal_deposit' ? -target.amountKz : target.amountKz;
+        const newAmt = Math.max(0, roundKz(g.currentAmount) + delta);
+        const updatedExecs = { ...(g.monthExecutions || {}) };
+        if (updatedExecs[target.month]?.ledgerEntryId === entryId) {
+          updatedExecs[target.month] = { status: 'prevista', realizedAmount: 0 };
+        }
+        const prevWithdrawn = roundKz(g.withdrawnAmount || 0);
+        const nextWithdrawn =
+          target.type === 'goal_withdrawal' && prevWithdrawn > 0
+            ? Math.max(0, prevWithdrawn - target.amountKz)
+            : prevWithdrawn;
+        const wasAchieved =
+          g.status === 'withdrawn' ||
+          g.status === 'completed' ||
+          (g.targetAmount > 0 && newAmt >= g.targetAmount);
+        return {
+          ...g,
+          currentAmount: newAmt,
+          withdrawnAmount: nextWithdrawn > 0 ? nextWithdrawn : undefined,
+          withdrawnAt: target.type === 'goal_withdrawal' && newAmt > 0 ? undefined : g.withdrawnAt,
+          status: wasAchieved ? 'completed' : g.status === 'paused' ? 'paused' : 'in_progress',
+          monthExecutions: updatedExecs,
+          movements: (g.movements || []).map((m) =>
+            m.ledgerEntryId === entryId ? { ...m, reversed: true } : m
+          ),
+        };
       }
-      return {
-        ...g,
-        currentAmount: newAmt,
-        status: newAmt >= g.targetAmount ? 'completed' : 'in_progress',
-        monthExecutions: updatedExecs,
-        movements: (g.movements || []).map((m) =>
-          m.ledgerEntryId === entryId ? { ...m, reversed: true } : m
+      if (
+        target.type === 'goal_withdrawal' &&
+        target.destinationEntityType === 'goal' &&
+        target.destinationEntityId === g.id
+      ) {
+        const newAmt = Math.max(0, roundKz(g.currentAmount) - target.amountKz);
+        return {
+          ...g,
+          currentAmount: newAmt,
+          status: newAmt >= g.targetAmount && g.targetAmount > 0 ? 'completed' : 'in_progress',
+          movements: (g.movements || []).map((m) =>
+            m.ledgerEntryId === entryId ? { ...m, reversed: true } : m
+          ),
+        };
+      }
+      return g;
+    });
+    if (
+      target.type === 'goal_withdrawal' &&
+      target.destinationEntityType === 'sub_account' &&
+      target.destinationEntityId
+    ) {
+      nextState.subAccounts = (nextState.subAccounts || []).map((sa) =>
+        sa.id === target.destinationEntityId
+          ? { ...sa, balance: Math.max(0, roundKz(sa.balance) - target.amountKz) }
+          : sa
+      );
+      nextState.subAccountMovements = (nextState.subAccountMovements || []).map((m) =>
+        m.ledgerEntryId === entryId ? { ...m, reversed: true } : m
+      );
+    } else if (
+      target.type === 'goal_withdrawal' &&
+      target.destinationEntityType === 'emergency'
+    ) {
+      nextState.emergencyFund = {
+        ...nextState.emergencyFund,
+        currentBalance: Math.max(0, roundKz(nextState.emergencyFund.currentBalance) - target.amountKz),
+        transactions: nextState.emergencyFund.transactions.map((t) =>
+          t.ledgerEntryId === entryId ? { ...t, reversed: true } : t
         ),
       };
-    });
+    }
   } else if (target.type === 'debt_payment' && target.relatedEntityId) {
     nextState.debts = nextState.debts.map((d) => {
       if (d.id !== target.relatedEntityId) return d;

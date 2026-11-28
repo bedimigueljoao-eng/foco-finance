@@ -60,7 +60,7 @@ export type GoalCategory =
   | 'purchase'          // Compras e equipamentos
   | 'other';
 
-export type GoalStatus = 'not_started' | 'in_progress' | 'completed' | 'paused';
+export type GoalStatus = 'not_started' | 'in_progress' | 'completed' | 'withdrawn' | 'paused';
 
 export interface MonthExecutionItem {
   status: ExecutionStatus;
@@ -103,6 +103,13 @@ export interface Expense {
   monthExecutions?: Record<string, MonthExecutionItem>;
 }
 
+export type GoalWithdrawalDestinationType =
+  | 'personal_cash'
+  | 'goal'
+  | 'sub_account'
+  | 'emergency'
+  | 'external';
+
 export interface GoalMovement {
   id: string;
   date: string;
@@ -112,6 +119,8 @@ export interface GoalMovement {
   notes?: string;
   ledgerEntryId?: string;
   reversed?: boolean;
+  destinationType?: GoalWithdrawalDestinationType;
+  destinationName?: string;
 }
 
 export interface FinancialGoal {
@@ -120,7 +129,10 @@ export interface FinancialGoal {
   description?: string;
   category: GoalCategory;
   targetAmount: number;
-  currentAmount: number; // Já acumulado
+  currentAmount: number; // Já acumulado actualmente na meta
+  withdrawnAmount?: number; // Total já levantado após a meta ter sido alcançada
+  achievedAt?: string; // YYYY-MM-DD em que atingiu o valor alvo
+  withdrawnAt?: string; // YYYY-MM-DD em que foi levantada / encerrada
   priority: Priority;
   desiredCompletionDate?: string; // YYYY-MM
   startMonth: string; // YYYY-MM
@@ -131,6 +143,19 @@ export interface FinancialGoal {
   notes?: string;
   monthExecutions?: Record<string, MonthExecutionItem>;
   movements?: GoalMovement[];
+}
+
+export interface GoalsPortfolioSummary {
+  totalPlannedTarget: number; // Total Previsto das Metas (ativas + alcançadas não levantadas)
+  totalAccumulated: number; // Saldo Acumulado nas Metas
+  overallProgressPercent: number; // Percentual real do que está em jogo
+  activeCount: number;
+  inProgressCount: number;
+  notStartedCount: number;
+  completedCount: number; // Alcançadas (ainda com saldo ou pendentes de levantamento total)
+  withdrawnCount: number; // Levantadas / Encerradas (histórico conquistado)
+  totalConqueredValue: number;
+  totalWithdrawnValue: number;
 }
 
 export interface EmergencyTransaction {
@@ -381,6 +406,8 @@ export interface LedgerEntry {
   subAccountId?: string;
   relatedEntityType?: 'income' | 'expense' | 'goal' | 'debt' | 'emergency' | 'third_party' | 'loan' | 'unspent' | 'account' | 'sub_account';
   relatedEntityId?: string;
+  destinationEntityType?: 'goal' | 'sub_account' | 'emergency';
+  destinationEntityId?: string;
   status: LedgerStatus;
   reversedEntryId?: string; // If this entry IS a reversal, points to original
   reversedByEntryId?: string; // If this entry WAS reversed, points to reversal entry

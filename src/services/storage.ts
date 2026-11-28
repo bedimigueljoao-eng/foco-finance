@@ -432,10 +432,21 @@ export function migrateAndValidateState(rawParsed: any, fromVersionHint?: number
           fixedInconsistencies.push(`Meta "${g.name}": saldo acumulado negativo (${current}) ajustado para 0 Kz.`);
           current = 0;
         }
+        const withdrawnAmount = Math.max(0, roundKz(Number(g.withdrawnAmount) || 0));
+        const status =
+          g.status === 'withdrawn'
+            ? 'withdrawn'
+            : target > 0 && current >= target
+            ? 'completed'
+            : g.status || 'in_progress';
         return {
           ...g,
           targetAmount: target,
           currentAmount: current,
+          withdrawnAmount: withdrawnAmount > 0 ? withdrawnAmount : undefined,
+          achievedAt: g.achievedAt || undefined,
+          withdrawnAt: g.withdrawnAt || undefined,
+          status,
           monthlyContribution: Math.max(0, roundKz(Number(g.monthlyContribution) || 0)),
           movements: Array.isArray(g.movements) ? g.movements : [],
         };

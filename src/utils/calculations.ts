@@ -25,6 +25,7 @@ import {
   ExecutivePatrimonySummary,
   Expense,
   FinancialGoal,
+  GoalsPortfolioSummary,
   Income,
   LedgerEntry,
   Loan,
@@ -118,6 +119,71 @@ export function calculateEssentialExpenses(
   );
 }
 
+export function calculateGoalsSummary(goals: FinancialGoal[]): GoalsPortfolioSummary {
+  let totalPlannedTarget = 0;
+  let totalAccumulated = 0;
+  let activeCount = 0;
+  let inProgressCount = 0;
+  let notStartedCount = 0;
+  let completedCount = 0;
+  let withdrawnCount = 0;
+  let totalConqueredValue = 0;
+  let totalWithdrawnValue = 0;
+
+  for (const g of goals) {
+    const target = Math.max(0, roundKz(g.targetAmount));
+    const current = Math.max(0, roundKz(g.currentAmount));
+    const withdrawn = Math.max(0, roundKz(g.withdrawnAmount || 0));
+
+    if (g.status === 'withdrawn') {
+      withdrawnCount++;
+      totalConqueredValue += target;
+      totalWithdrawnValue += withdrawn > 0 ? withdrawn : target;
+      // Levantada / Encerrada: sai do Total Previsto ativo e do Saldo Acumulado
+      continue;
+    }
+
+    if (g.status === 'completed' || (target > 0 && current >= target)) {
+      completedCount++;
+      totalConqueredValue += target;
+      totalWithdrawnValue += withdrawn;
+      // Alcançada (com eventual levantamento parcial): reduz previsto pelo valor já levantado
+      const effectiveTarget = Math.max(0, target - withdrawn);
+      totalPlannedTarget += effectiveTarget;
+      totalAccumulated += current;
+      continue;
+    }
+
+    activeCount++;
+    if (g.status === 'not_started') {
+      notStartedCount++;
+    } else if (g.status === 'in_progress') {
+      inProgressCount++;
+    }
+
+    totalPlannedTarget += target;
+    totalAccumulated += current;
+  }
+
+  const overallProgressPercent =
+    totalPlannedTarget > 0
+      ? Math.min(100, Math.round((totalAccumulated / totalPlannedTarget) * 100))
+      : 0;
+
+  return {
+    totalPlannedTarget,
+    totalAccumulated,
+    overallProgressPercent,
+    activeCount,
+    inProgressCount,
+    notStartedCount,
+    completedCount,
+    withdrawnCount,
+    totalConqueredValue,
+    totalWithdrawnValue,
+  };
+}
+
 /**
  * Computes projected completion month for a goal starting from max(referenceMonth, goal.startMonth)
  */
@@ -132,15 +198,25 @@ export function calculateGoalProjection(
   isDelayed: boolean;
   isOnSchedule: boolean;
 } {
+  const effectiveBaseMonth = referenceMonth
+    ? maxMonth(referenceMonth, goal.startMonth)
+    : goal.startMonth;
+
+  if (goal.status === 'completed' || goal.status === 'withdrawn') {
+    return {
+      remainingAmount: 0,
+      monthsNeeded: 0,
+      projectedEndMonth: effectiveBaseMonth,
+      isDelayed: false,
+      isOnSchedule: true,
+    };
+  }
+
   const accumulated = roundKz(
     currentAccumulated !== undefined ? currentAccumulated : goal.currentAmount
   );
   const target = roundKz(goal.targetAmount);
   const remaining = Math.max(0, target - accumulated);
-
-  const effectiveBaseMonth = referenceMonth
-    ? maxMonth(referenceMonth, goal.startMonth)
-    : goal.startMonth;
 
   if (remaining === 0) {
     return {
@@ -435,10 +511,16 @@ export function calculateMonthlyBreakdown(params: {
   for (const goal of goals) {
     if (goal.status === 'paused') continue;
 
+    const hasConfirmedExecInMonth = Boolean(goal.monthExecutions?.[month]?.ledgerEntryId);
+    // Metas já alcançadas ou levantadas não voltam a gerar aportes futuros no plano
+    if ((goal.status === 'withdrawn' || goal.status === 'completed') && !hasConfirmedExecInMonth) {
+      continue;
+    }
+
     const accumulatedBefore = roundKz(goalsAccumulatedMap.get(goal.id) ?? goal.currentAmount);
     const remainingBefore = Math.max(0, roundKz(goal.targetAmount) - accumulatedBefore);
 
-    if (goal.startMonth === month && remainingBefore > 0) {
+    if (goal.startMonth === month && remainingBefore > 0 && goal.status !== 'withdrawn') {
       goalsStarted.push(goal);
     }
 
@@ -633,6 +715,28 @@ export function calculateMonthlyBreakdown(params: {
     .filter((e) => !e.item.subAccountId)
     .reduce((sum, e) => sum + e.realizedAmount, 0);
 
+  // 6c. Manual goal deposits & withdrawals affecting personal_cash in this month
+  const goalManualDepositsThisMonth = ledger
+    .filter(
+      (e) =>
+        e.status === 'confirmed' &&
+        e.type === 'goal_deposit' &&
+        e.month === month &&
+        e.originWallet === 'personal_cash' &&
+        e.description.startsWith('Aporte directo')
+    )
+    .reduce((sum, e) => sum + roundKz(e.amountKz), 0);
+
+  const goalWithdrawalsToPersonalCashThisMonth = ledger
+    .filter(
+      (e) =>
+        e.status === 'confirmed' &&
+        e.type === 'goal_withdrawal' &&
+        e.month === month &&
+        e.destinationWallet === 'personal_cash'
+    )
+    .reduce((sum, e) => sum + roundKz(e.amountKz), 0);
+
   // 7. Totals: Strictly Realized vs Projected
   const totalPlannedOutflows =
     totalPlannedExpenses + totalPlannedGoalsContribution + totalPlannedDebtPayments + efPlannedContribution;
@@ -640,16 +744,19 @@ export function calculateMonthlyBreakdown(params: {
   const totalProjectedOutflows =
     nonSubAccountProjectedExpenses +
     totalProjectedGoalsContribution +
+    goalManualDepositsThisMonth +
     totalProjectedDebtPayments +
     efResolved.projectedAmount +
     efManualDepositsThisMonth +
     subAccountDepositsThisMonth +
     totalCashReducingAllocations -
-    efWithdrawalsThisMonth;
+    efWithdrawalsThisMonth -
+    goalWithdrawalsToPersonalCashThisMonth;
 
   const totalRealizedOutflows =
     nonSubAccountRealizedExpenses +
     totalRealizedGoalsContribution +
+    goalManualDepositsThisMonth +
     totalRealizedDebtPayments +
     efResolved.realizedAmount +
     efManualDepositsThisMonth +
@@ -663,7 +770,11 @@ export function calculateMonthlyBreakdown(params: {
   const finalBalance = initialBalance + netCashFlow;
 
   // Realized cash flow (STRICT: excludes 'prevista' incomes & 'prevista' outflows!)
-  const realizedNetCashFlow = realizedIncomeSum + efWithdrawalsThisMonth - totalRealizedOutflows;
+  const realizedNetCashFlow =
+    realizedIncomeSum +
+    efWithdrawalsThisMonth +
+    goalWithdrawalsToPersonalCashThisMonth -
+    totalRealizedOutflows;
   const realizedFinalBalance = initialRealizedBalance + realizedNetCashFlow;
 
   // Remaining pending obligations in status 'prevista' for this month
@@ -786,7 +897,8 @@ export function simulateTimeline(params: {
         }
       }
     }
-    goalsAccumulatedMap.set(g.id, Math.max(0, roundKz(g.currentAmount) - alreadyAppliedInSimWindow));
+    const earnedProgress = roundKz(g.currentAmount) + roundKz(g.withdrawnAmount || 0);
+    goalsAccumulatedMap.set(g.id, Math.max(0, earnedProgress - alreadyAppliedInSimWindow));
   }
 
   const debtsRemainingMap = new Map<string, number>();
