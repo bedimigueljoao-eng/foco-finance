@@ -46,10 +46,69 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Configurar cache do Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configurar mirror Maven Central e limites de rede do Gradle
+        run: |
+          mkdir -p ~/.gradle/init.d
+
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          import org.gradle.api.artifacts.dsl.RepositoryHandler
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def rewriteMavenCentral = { RepositoryHandler repos ->
+              repos.all { repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def currentUrl = repo.url?.toString()
+                      if (currentUrl != null && (
+                          currentUrl.startsWith("https://repo.maven.apache.org/maven2") ||
+                          currentUrl.startsWith("https://repo1.maven.org/maven2")
+                      )) {
+                          repo.setUrl(java.net.URI.create("https://maven-central.storage-download.googleapis.com/maven2/"))
+                      }
+                  }
+              }
+          }
+
+          gradle.settingsEvaluated { settings ->
+              rewriteMavenCentral(settings.pluginManagement.repositories)
+              rewriteMavenCentral(settings.dependencyResolutionManagement.repositories)
+          }
+
+          gradle.allprojects { project ->
+              rewriteMavenCentral(project.buildscript.repositories)
+              try {
+                  rewriteMavenCentral(project.repositories)
+              } catch (Exception ignored) {
+              }
+          }
+          EOF
+
+          cat << 'EOF' > ~/.gradle/gradle.properties
+          org.gradle.daemon=false
+          org.gradle.workers.max=2
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          systemProp.org.gradle.internal.http.connectionTimeout=60000
+          systemProp.org.gradle.internal.http.socketTimeout=60000
+          EOF
+
       - name: Dar permissão ao gradlew e compilar APK Debug
         run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug
+          cd android
+          for attempt in 1 2 3; do
+            echo "Tentativa $attempt de compilação Gradle..."
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep_time=$((attempt * 15))
+              echo "Falha na tentativa $attempt. Aguardando ${sleep_time}s antes de tentar novamente..."
+              sleep "$sleep_time"
+            fi
+          done
+          exit 1
 
       - name: Fazer upload do APK como Artifact
         uses: actions/upload-artifact@v4
