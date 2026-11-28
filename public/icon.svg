@@ -1,34 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e3a8a" />
-      <stop offset="50%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#042f2e" />
+    <linearGradient id="bgNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f1d3d" />
+      <stop offset="100%" stop-color="#09132e" />
     </linearGradient>
-    <linearGradient id="accentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#34d399" />
+    <linearGradient id="ledgerGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="ledgerBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="goldMetallic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
     </linearGradient>
   </defs>
-  <!-- Background with safe zone -->
-  <rect width="512" height="512" rx="112" fill="url(#brandGrad)" />
-  
-  <!-- Outer glowing ring accent -->
-  <circle cx="256" cy="256" r="190" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="8" />
-  
-  <!-- Stylized F / Chart Bars / Target Emblem inside safe zone -->
-  <g transform="translate(116, 116)">
-    <!-- Base chart bars -->
-    <rect x="30" y="160" width="40" height="90" rx="8" fill="#3b82f6" opacity="0.85" />
-    <rect x="90" y="110" width="40" height="140" rx="8" fill="#60a5fa" opacity="0.9" />
-    <rect x="150" y="60" width="40" height="190" rx="8" fill="url(#accentGrad)" />
-    <rect x="210" y="20" width="40" height="230" rx="8" fill="#10b981" />
-    
-    <!-- Upward Growth arrow curve -->
-    <path d="M 30 180 Q 130 140, 230 40" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
-    <polygon points="236,26 238,62 204,44" fill="#ffffff" />
-    
-    <!-- Kwanza (Kz) / Financial Target Sparkle -->
-    <circle cx="236" cy="36" r="14" fill="#34d399" opacity="0.5" />
-  </g>
+
+  <!-- Deep midnight navy base -->
+  <rect width="512" height="512" rx="112" fill="url(#bgNavy)" />
+
+  <!-- Outer accounting ledger book (Royal Blue spine & covers) -->
+  <path
+    d="M84 172 L84 362 L226 402 Q256 418 286 402 L428 362 L428 172"
+    fill="none"
+    stroke="url(#ledgerBlue)"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Inner accounting ledger pages (Emerald Green) -->
+  <path
+    d="M112 152 L112 338 L244 378 M400 152 L400 338 L268 378"
+    fill="none"
+    stroke="url(#ledgerGreen)"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M140 162 L140 318 L256 354 L372 318 L372 162"
+    fill="none"
+    stroke="url(#ledgerGreen)"
+    stroke-width="13"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <line x1="256" y1="354" x2="256" y2="394" stroke="url(#ledgerGreen)" stroke-width="14" stroke-linecap="round" />
+
+  <!-- Classical Financial Column -->
+  <rect x="218" y="168" width="76" height="16" rx="6" fill="url(#ledgerGreen)" />
+  <rect x="228" y="190" width="14" height="106" rx="4" fill="url(#ledgerGreen)" />
+  <rect x="249" y="190" width="14" height="106" rx="4" fill="url(#ledgerGreen)" />
+  <rect x="270" y="190" width="14" height="106" rx="4" fill="url(#ledgerGreen)" />
+
+  <!-- Column Pedestal Base (Gold) -->
+  <rect x="202" y="302" width="108" height="14" rx="7" fill="url(#goldMetallic)" />
+  <rect x="184" y="322" width="144" height="16" rx="8" fill="url(#goldMetallic)" />
+
+  <!-- Accounting Balance Scale Beam (Gold) -->
+  <circle cx="256" cy="112" r="14" fill="url(#goldMetallic)" />
+  <rect x="250" y="122" width="12" height="24" rx="6" fill="url(#goldMetallic)" />
+  <path
+    d="M156 154 Q206 138 256 138 Q306 138 356 154"
+    fill="none"
+    stroke="url(#goldMetallic)"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+
+  <!-- Left Gold Coin suspended on Scale -->
+  <line x1="164" y1="154" x2="146" y2="206" stroke="url(#goldMetallic)" stroke-width="8" stroke-linecap="round" />
+  <line x1="164" y1="154" x2="182" y2="206" stroke="url(#goldMetallic)" stroke-width="8" stroke-linecap="round" />
+  <circle cx="164" cy="242" r="44" fill="url(#goldMetallic)" />
+  <circle cx="164" cy="242" r="32" fill="none" stroke="#92400e" stroke-width="4" opacity="0.45" />
+
+  <!-- Right Balance Pan (Gold) -->
+  <line x1="348" y1="154" x2="314" y2="246" stroke="url(#goldMetallic)" stroke-width="8" stroke-linecap="round" />
+  <line x1="348" y1="154" x2="382" y2="246" stroke="url(#goldMetallic)" stroke-width="8" stroke-linecap="round" />
+  <path
+    d="M306 246 L390 246 A42 32 0 0 1 306 246 Z"
+    fill="url(#goldMetallic)"
+  />
 </svg>

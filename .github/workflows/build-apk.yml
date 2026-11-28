@@ -45,6 +45,9 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          if [ -d "resources/android/res" ]; then
+            cp -rf resources/android/res/* android/app/src/main/res/
+          fi
 
       - name: Configurar cache do Gradle
         uses: gradle/actions/setup-gradle@v4

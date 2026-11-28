@@ -10,13 +10,13 @@ import {
   CalendarCheck2,
   LineChart,
   History,
-  TrendingUp,
   CreditCard,
   Users,
   HandCoins,
   Layers,
   Landmark,
 } from 'lucide-react';
+import appIcon from '../../assets/images/focofinance_app_icon_1795857967584.jpg';
 import { NavTab } from './Sidebar';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 
@@ -139,8 +139,13 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           <div className="relative w-[86%] max-w-xs bg-slate-900 text-white flex flex-col h-full shadow-2xl pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4 overflow-y-auto z-10 animate-in slide-in-from-left duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
-                  <TrendingUp className="w-4.5 h-4.5 text-white" />
+                <div className="w-9 h-9 rounded-xl overflow-hidden bg-[#09132E] border border-slate-700/80 shadow-sm shrink-0">
+                  <img
+                    src={appIcon}
+                    alt="FocoFinance"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-125"
+                  />
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-white leading-tight">FocoFinance</h2>
