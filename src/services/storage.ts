@@ -4,6 +4,9 @@
  * and Integrity-Checked Backup Export/Import Service for FocoFinance 2.0
  */
 
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import {
   AccountLocation,
   Debt,
@@ -29,11 +32,17 @@ export const STORAGE_KEY_V3 = 'focofinance_state_v3';
 export const STORAGE_KEY_V2 = 'focofinance_state_v2';
 export const STORAGE_KEY_V1 = 'focofinance_state_v1';
 export const PRE_MIGRATION_SNAPSHOT_KEY = 'focofinance_backup_pre_v3';
+export const AUTO_BACKUP_STORAGE_KEY = 'focofinance_auto_backups_v1';
+export const AUTO_BACKUP_ENABLED_KEY = 'focofinance_auto_backup_enabled';
 
 const IDB_NAME = 'FocoFinanceDB';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const IDB_STORE = 'app_state';
 const IDB_KEY = 'primary_state_v3';
+const IDB_AUTO_BACKUPS_STORE = 'auto_backups';
+const IDB_AUTO_BACKUPS_KEY = 'snapshots_v1';
+const MAX_AUTO_BACKUPS_IDB = 10;
+const MAX_AUTO_BACKUPS_LS = 3;
 
 export type AppTheme = 'light' | 'dark';
 
@@ -494,6 +503,7 @@ export function migrateAndValidateState(rawParsed: any, fromVersionHint?: number
     currentBalance: efBalance,
     monthlyContribution: Math.max(0, roundKz(Number(rawEf.monthlyContribution) || 0)),
     startMonth: rawEf.startMonth || rawParsed.selectedMonth || '2026-11',
+    accountId: rawEf.accountId ? String(rawEf.accountId) : undefined,
     transactions: Array.isArray(rawEf.transactions) ? rawEf.transactions : [],
     monthExecutions: rawEf.monthExecutions,
   };
@@ -639,6 +649,9 @@ function openDB(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           db.createObjectStore(IDB_STORE);
         }
+        if (!db.objectStoreNames.contains(IDB_AUTO_BACKUPS_STORE)) {
+          db.createObjectStore(IDB_AUTO_BACKUPS_STORE);
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
@@ -690,7 +703,7 @@ export function saveAppState(state: AppState): void {
 }
 
 // ======================================================
-// Integrity-Checked Backup Export & Import
+// Integrity-Checked Backup Export, Auto-Backups & Import
 // ======================================================
 
 export interface BackupEnvelope {
@@ -699,6 +712,57 @@ export interface BackupEnvelope {
   exportedAt: string;
   checksum: string;
   payload: AppState;
+}
+
+export interface AutoBackupSummary {
+  accountsCount: number;
+  incomesCount: number;
+  expensesCount: number;
+  goalsCount: number;
+  subAccountsCount: number;
+  thirdPartyCount: number;
+  loansCount: number;
+  ledgerCount: number;
+}
+
+export type AutoBackupReason =
+  | 'auto_daily'
+  | 'auto_periodic'
+  | 'manual'
+  | 'pre_restore'
+  | 'pre_reset';
+
+export interface AutoBackupSnapshot {
+  id: string;
+  createdAt: string;
+  reason: AutoBackupReason;
+  checksum: string;
+  sizeBytes: number;
+  summary: AutoBackupSummary;
+  backupJson: string;
+}
+
+export interface ExportResult {
+  success: boolean;
+  method: 'native_share' | 'native_documents' | 'browser_download' | 'fallback';
+  filename: string;
+  content: string;
+  mimeType: string;
+  savedLocation?: string;
+  error?: string;
+}
+
+export function computeBackupSummary(state: AppState): AutoBackupSummary {
+  return {
+    accountsCount: (state.accounts || []).length,
+    incomesCount: state.incomes.length,
+    expensesCount: state.expenses.length,
+    goalsCount: state.goals.length,
+    subAccountsCount: (state.subAccounts || []).length,
+    thirdPartyCount: (state.thirdPartyPeople || []).length,
+    loansCount: (state.loans || []).length,
+    ledgerCount: (state.ledger || []).length,
+  };
 }
 
 export function computeBackupChecksum(payloadStr: string): string {
@@ -725,10 +789,17 @@ export function createBackupString(state: AppState): string {
 export function parseAndValidateBackup(jsonContent: string): {
   valid: boolean;
   state?: AppState;
+  summary?: AutoBackupSummary;
+  exportedAt?: string;
   error?: string;
 } {
   try {
-    const parsed = JSON.parse(jsonContent);
+    const clean = (jsonContent || '').replace(/^\uFEFF/, '').trim();
+    if (!clean) {
+      return { valid: false, error: 'O ficheiro ou texto de backup está vazio.' };
+    }
+
+    const parsed = JSON.parse(clean);
     if (!parsed || typeof parsed !== 'object') {
       return { valid: false, error: 'Ficheiro JSON inválido.' };
     }
@@ -744,12 +815,21 @@ export function parseAndValidateBackup(jsonContent: string): {
         };
       }
       const migrated = migrateAndValidateState(parsed.payload, parsed.schemaVersion || 3);
-      return { valid: true, state: migrated };
+      return {
+        valid: true,
+        state: migrated,
+        summary: computeBackupSummary(migrated),
+        exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : undefined,
+      };
     }
 
     if (Array.isArray(parsed.incomes) && Array.isArray(parsed.expenses)) {
       const migrated = migrateAndValidateState(parsed, parsed.version || 2);
-      return { valid: true, state: migrated };
+      return {
+        valid: true,
+        state: migrated,
+        summary: computeBackupSummary(migrated),
+      };
     }
 
     return { valid: false, error: 'Estrutura de dados incompatível com o FocoFinance.' };
@@ -758,21 +838,309 @@ export function parseAndValidateBackup(jsonContent: string): {
   }
 }
 
-export function exportStateToFile(state: AppState): void {
-  const backupJson = createBackupString(state);
-  const blob = new Blob([backupJson], { type: 'application/json;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const downloadAnchor = document.createElement('a');
-  const timestamp = new Date().toISOString().split('T')[0];
-  downloadAnchor.setAttribute('href', url);
-  downloadAnchor.setAttribute('download', `FocoFinance_Backup_${timestamp}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
-  URL.revokeObjectURL(url);
+export function getAutoBackupEnabled(): boolean {
+  if (typeof localStorage === 'undefined') return true;
+  try {
+    const val = localStorage.getItem(AUTO_BACKUP_ENABLED_KEY);
+    return val === null ? true : val === 'true';
+  } catch {
+    return true;
+  }
 }
 
-export function exportSimulationToCSV(
+export function setAutoBackupEnabled(enabled: boolean): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(AUTO_BACKUP_ENABLED_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // ignore storage quota issues
+  }
+}
+
+function loadAutoBackupsFromLS(): AutoBackupSnapshot[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(AUTO_BACKUP_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAutoBackupsToLS(snapshots: AutoBackupSnapshot[]): void {
+  if (typeof localStorage === 'undefined') return;
+  const subset = snapshots.slice(0, MAX_AUTO_BACKUPS_LS);
+  try {
+    localStorage.setItem(AUTO_BACKUP_STORAGE_KEY, JSON.stringify(subset));
+  } catch {
+    // Fallback to just the newest 1 snapshot if quota is tight
+    try {
+      if (subset.length > 0) {
+        localStorage.setItem(AUTO_BACKUP_STORAGE_KEY, JSON.stringify([subset[0]]));
+      }
+    } catch {
+      // ignore if quota exceeded
+    }
+  }
+}
+
+async function loadAutoBackupsFromIDB(): Promise<AutoBackupSnapshot[] | null> {
+  const db = await openDB();
+  if (!db || !db.objectStoreNames.contains(IDB_AUTO_BACKUPS_STORE)) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_AUTO_BACKUPS_STORE, 'readonly');
+      const req = tx.objectStore(IDB_AUTO_BACKUPS_STORE).get(IDB_AUTO_BACKUPS_KEY);
+      req.onsuccess = () => {
+        resolve(Array.isArray(req.result) ? req.result : null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function saveAutoBackupsToIDB(snapshots: AutoBackupSnapshot[]): Promise<void> {
+  const db = await openDB();
+  if (!db || !db.objectStoreNames.contains(IDB_AUTO_BACKUPS_STORE)) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_AUTO_BACKUPS_STORE, 'readwrite');
+      tx.objectStore(IDB_AUTO_BACKUPS_STORE).put(
+        snapshots.slice(0, MAX_AUTO_BACKUPS_IDB),
+        IDB_AUTO_BACKUPS_KEY
+      );
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function listAutoBackups(): Promise<AutoBackupSnapshot[]> {
+  const [idbList, lsList] = await Promise.all([
+    loadAutoBackupsFromIDB(),
+    Promise.resolve(loadAutoBackupsFromLS()),
+  ]);
+
+  const mergedMap = new Map<string, AutoBackupSnapshot>();
+  for (const item of lsList) {
+    if (item?.id && item?.backupJson) mergedMap.set(item.id, item);
+  }
+  for (const item of idbList || []) {
+    if (item?.id && item?.backupJson) mergedMap.set(item.id, item);
+  }
+
+  return Array.from(mergedMap.values())
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX_AUTO_BACKUPS_IDB);
+}
+
+async function persistAutoBackups(snapshots: AutoBackupSnapshot[]): Promise<AutoBackupSnapshot[]> {
+  const trimmed = [...snapshots]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX_AUTO_BACKUPS_IDB);
+  saveAutoBackupsToLS(trimmed);
+  await saveAutoBackupsToIDB(trimmed);
+  return trimmed;
+}
+
+export async function createAutoBackupSnapshot(
+  state: AppState,
+  reason: AutoBackupReason,
+  options?: { force?: boolean }
+): Promise<{
+  snapshots: AutoBackupSnapshot[];
+  created: boolean;
+  snapshot?: AutoBackupSnapshot;
+}> {
+  const existing = await listAutoBackups();
+  const payloadStr = JSON.stringify(state);
+  const checksum = computeBackupChecksum(payloadStr);
+  const nowIso = new Date().toISOString();
+
+  if (!options?.force && existing.length > 0) {
+    const latest = existing[0];
+    if (latest.checksum === checksum) {
+      return { snapshots: existing, created: false };
+    }
+
+    if (reason === 'auto_periodic') {
+      const sameDay = latest.createdAt.slice(0, 10) === nowIso.slice(0, 10);
+      const elapsedMs = Date.now() - new Date(latest.createdAt).getTime();
+      if (sameDay && elapsedMs >= 0 && elapsedMs < 2 * 60 * 1000) {
+        return { snapshots: existing, created: false };
+      }
+    }
+  }
+
+  const today = nowIso.slice(0, 10);
+  const hasTodayBackup = existing.some((s) => s.createdAt.slice(0, 10) === today);
+  const effectiveReason: AutoBackupReason =
+    reason === 'auto_periodic' && !hasTodayBackup ? 'auto_daily' : reason;
+
+  const backupJson = createBackupString(state);
+  const sizeBytes =
+    typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(backupJson).length
+      : backupJson.length;
+
+  const snapshot: AutoBackupSnapshot = {
+    id: `autobkp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: nowIso,
+    reason: effectiveReason,
+    checksum,
+    sizeBytes,
+    summary: computeBackupSummary(state),
+    backupJson,
+  };
+
+  const saved = await persistAutoBackups([snapshot, ...existing]);
+  return { snapshots: saved, created: true, snapshot };
+}
+
+export async function deleteAutoBackupSnapshot(id: string): Promise<AutoBackupSnapshot[]> {
+  const existing = await listAutoBackups();
+  const filtered = existing.filter((s) => s.id !== id);
+  return persistAutoBackups(filtered);
+}
+
+// ======================================================
+// Cross-Platform File Export (Capacitor Native + Web)
+// ======================================================
+
+export async function deliverExportFile(params: {
+  filename: string;
+  content: string;
+  mimeType: string;
+  addUtf8Bom?: boolean;
+}): Promise<ExportResult> {
+  const finalContent = params.addUtf8Bom ? '\ufeff' + params.content : params.content;
+
+  if (Capacitor.isNativePlatform()) {
+    let savedToDocuments = false;
+    let savedLocation: string | undefined;
+
+    try {
+      await Filesystem.writeFile({
+        path: `FocoFinance/${params.filename}`,
+        data: finalContent,
+        directory: Directory.Documents,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      });
+      savedToDocuments = true;
+      savedLocation = `Documentos/FocoFinance/${params.filename}`;
+    } catch {
+      // Android Scoped Storage or OS restriction on Documents folder; Cache + Share remains available
+    }
+
+    try {
+      const cacheRes = await Filesystem.writeFile({
+        path: params.filename,
+        data: finalContent,
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      });
+
+      await Share.share({
+        title: params.filename,
+        text: `Exportação FocoFinance: ${params.filename}`,
+        url: cacheRes.uri,
+        dialogTitle: 'Guardar ou Partilhar Ficheiro',
+      });
+
+      return {
+        success: true,
+        method: 'native_share',
+        filename: params.filename,
+        content: finalContent,
+        mimeType: params.mimeType,
+        savedLocation,
+      };
+    } catch {
+      if (savedToDocuments) {
+        return {
+          success: true,
+          method: 'native_documents',
+          filename: params.filename,
+          content: finalContent,
+          mimeType: params.mimeType,
+          savedLocation,
+        };
+      }
+      return {
+        success: false,
+        method: 'fallback',
+        filename: params.filename,
+        content: finalContent,
+        mimeType: params.mimeType,
+        error: 'Não foi possível concluir a partilha nativa. Pode copiar o conteúdo manualmente abaixo.',
+      };
+    }
+  }
+
+  // Web / PWA / Desktop Browser
+  try {
+    const blob = new Blob([finalContent], { type: params.mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = params.filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // Keep object URL alive for mobile browsers / download managers
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+
+    return {
+      success: true,
+      method: 'browser_download',
+      filename: params.filename,
+      content: finalContent,
+      mimeType: params.mimeType,
+    };
+  } catch {
+    return {
+      success: false,
+      method: 'fallback',
+      filename: params.filename,
+      content: finalContent,
+      mimeType: params.mimeType,
+      error: 'O navegador bloqueou a transferência directa. Utilize a opção Ver / Copiar Conteúdo.',
+    };
+  }
+}
+
+export async function exportStateToFile(state: AppState): Promise<ExportResult> {
+  const backupJson = createBackupString(state);
+  const timestamp = new Date().toISOString().split('T')[0];
+  return deliverExportFile({
+    filename: `FocoFinance_Backup_${timestamp}.json`,
+    content: backupJson,
+    mimeType: 'application/json;charset=utf-8',
+  });
+}
+
+export async function exportRawBackupJson(
+  backupJson: string,
+  dateTag?: string
+): Promise<ExportResult> {
+  const tag = dateTag || new Date().toISOString().split('T')[0];
+  return deliverExportFile({
+    filename: `FocoFinance_Backup_${tag}.json`,
+    content: backupJson,
+    mimeType: 'application/json;charset=utf-8',
+  });
+}
+
+export async function exportSimulationToCSV(
   monthsData: Array<{
     month: string;
     totalIncome: number;
@@ -784,7 +1152,7 @@ export function exportSimulationToCSV(
     finalBalance: number;
     isDeficit: boolean;
   }>
-): void {
+): Promise<ExportResult> {
   const headers = [
     'Mês',
     'Rendimento (Kz)',
@@ -810,18 +1178,15 @@ export function exportSimulationToCSV(
   ]);
 
   const csvContent = [headers.join(';'), ...rows.map((e) => e.join(';'))].join('\n');
-  const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `FocoFinance_Planeamento_${new Date().toISOString().split('T')[0]}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  return deliverExportFile({
+    filename: `FocoFinance_Planeamento_${new Date().toISOString().split('T')[0]}.csv`,
+    content: csvContent,
+    mimeType: 'text/csv;charset=utf-8',
+    addUtf8Bom: true,
+  });
 }
 
-export function exportLedgerToCSV(entries: LedgerEntry[]): void {
+export async function exportLedgerToCSV(entries: LedgerEntry[]): Promise<ExportResult> {
   const headers = [
     'ID',
     'Data',
@@ -857,13 +1222,10 @@ export function exportLedgerToCSV(entries: LedgerEntry[]): void {
   ]);
 
   const csvContent = [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
-  const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `FocoFinance_Movimentacoes_${new Date().toISOString().split('T')[0]}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  return deliverExportFile({
+    filename: `FocoFinance_Movimentacoes_${new Date().toISOString().split('T')[0]}.csv`,
+    content: csvContent,
+    mimeType: 'text/csv;charset=utf-8',
+    addUtf8Bom: true,
+  });
 }

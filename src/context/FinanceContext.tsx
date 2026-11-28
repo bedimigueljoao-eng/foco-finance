@@ -64,12 +64,21 @@ import {
 import {
   AppState,
   AppTheme,
+  AutoBackupSnapshot,
+  AutoBackupSummary,
+  createAutoBackupSnapshot,
+  deleteAutoBackupSnapshot,
+  exportRawBackupJson,
   exportStateToFile,
+  ExportResult,
+  getAutoBackupEnabled,
   INITIAL_DEFAULT_STATE,
+  listAutoBackups,
   loadAppState,
   loadAppStateFromIDB,
   parseAndValidateBackup,
   saveAppState,
+  setAutoBackupEnabled as persistAutoBackupEnabled,
 } from '../services/storage';
 import { generateSalt, hashPin, isValidPinFormat, verifyPin } from '../services/security';
 import { getTodayISO, roundKz } from '../utils/formatters';
@@ -297,9 +306,25 @@ interface FinanceContextType {
   // Ledger Reversal (Estorno)
   reverseLedgerEntry: (entryId: string, reason: string) => ActionFeedback;
 
-  // Backup & Reset
-  exportBackup: () => void;
-  importBackup: (jsonContent: string) => { success: boolean; error?: string };
+  // Backup, Auto-Backup & Reset
+  autoBackups: AutoBackupSnapshot[];
+  autoBackupEnabled: boolean;
+  toggleAutoBackupEnabled: (enabled: boolean) => void;
+  createManualAutoBackup: () => Promise<AutoBackupSnapshot | null>;
+  restoreAutoBackup: (snapshotId: string) => {
+    success: boolean;
+    summary?: AutoBackupSummary;
+    error?: string;
+  };
+  deleteAutoBackup: (snapshotId: string) => Promise<void>;
+  exportAutoBackup: (snapshotId: string) => Promise<ExportResult | null>;
+  exportBackup: () => Promise<ExportResult>;
+  importBackup: (jsonContent: string) => {
+    success: boolean;
+    summary?: AutoBackupSummary;
+    exportedAt?: string;
+    error?: string;
+  };
   resetToDefaults: () => void;
 
   // Computed & Projections
@@ -322,6 +347,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return Boolean(initial.security?.pinEnabled && initial.security?.pinHash);
   });
 
+  const [autoBackups, setAutoBackups] = useState<AutoBackupSnapshot[]>([]);
+  const [autoBackupEnabled, setAutoBackupEnabledState] = useState<boolean>(() =>
+    getAutoBackupEnabled()
+  );
+
   // Hydrate from IndexedDB if LocalStorage was empty or older
   useEffect(() => {
     let mounted = true;
@@ -335,6 +365,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
     });
+
+    void listAutoBackups().then((list) => {
+      if (mounted) setAutoBackups(list);
+    });
+
     return () => {
       mounted = false;
     };
@@ -344,6 +379,23 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     saveAppState(state);
   }, [state]);
+
+  // Automatic rolling local backup (debounced 3s after state edits)
+  useEffect(() => {
+    if (!autoBackupEnabled) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void createAutoBackupSnapshot(state, 'auto_periodic').then((res) => {
+        if (!cancelled) {
+          setAutoBackups(res.snapshots);
+        }
+      });
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [state, autoBackupEnabled]);
 
   // Apply theme class to document root
   useEffect(() => {
@@ -1007,21 +1059,74 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return { success: res.success, error: res.error };
   };
 
-  // --- Backup & Restore ---
-  const exportBackup = () => {
-    exportStateToFile(state);
+  // --- Backup, Auto-Backup & Restore ---
+  const toggleAutoBackupEnabled = (enabled: boolean) => {
+    persistAutoBackupEnabled(enabled);
+    setAutoBackupEnabledState(enabled);
   };
 
-  const importBackup = (jsonContent: string): { success: boolean; error?: string } => {
+  const createManualAutoBackup = async (): Promise<AutoBackupSnapshot | null> => {
+    const res = await createAutoBackupSnapshot(state, 'manual', { force: true });
+    setAutoBackups(res.snapshots);
+    return res.snapshot || null;
+  };
+
+  const exportBackup = async (): Promise<ExportResult> => {
+    return exportStateToFile(state);
+  };
+
+  const exportAutoBackup = async (snapshotId: string): Promise<ExportResult | null> => {
+    const target = autoBackups.find((s) => s.id === snapshotId);
+    if (!target) return null;
+    const tag = target.createdAt.replace(/[:.]/g, '-').slice(0, 16);
+    return exportRawBackupJson(target.backupJson, tag);
+  };
+
+  const importBackup = (
+    jsonContent: string
+  ): {
+    success: boolean;
+    summary?: AutoBackupSummary;
+    exportedAt?: string;
+    error?: string;
+  } => {
     const validation = parseAndValidateBackup(jsonContent);
     if (!validation.valid || !validation.state) {
       return { success: false, error: validation.error || 'Backup inválido.' };
     }
+    const prevState = state;
+    void createAutoBackupSnapshot(prevState, 'pre_restore', { force: true }).then((res) => {
+      setAutoBackups(res.snapshots);
+    });
     setState(validation.state);
-    return { success: true };
+    setIsLocked(false);
+    return {
+      success: true,
+      summary: validation.summary,
+      exportedAt: validation.exportedAt,
+    };
+  };
+
+  const restoreAutoBackup = (
+    snapshotId: string
+  ): { success: boolean; summary?: AutoBackupSummary; error?: string } => {
+    const target = autoBackups.find((s) => s.id === snapshotId);
+    if (!target) {
+      return { success: false, error: 'Snapshot automático não encontrado.' };
+    }
+    return importBackup(target.backupJson);
+  };
+
+  const deleteAutoBackup = async (snapshotId: string): Promise<void> => {
+    const updated = await deleteAutoBackupSnapshot(snapshotId);
+    setAutoBackups(updated);
   };
 
   const resetToDefaults = () => {
+    const prevState = state;
+    void createAutoBackupSnapshot(prevState, 'pre_reset', { force: true }).then((res) => {
+      setAutoBackups(res.snapshots);
+    });
     setState(INITIAL_DEFAULT_STATE);
     setIsLocked(false);
   };
@@ -1291,6 +1396,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         recordLoanPayment,
         deleteLoan,
         reverseLedgerEntry,
+        autoBackups,
+        autoBackupEnabled,
+        toggleAutoBackupEnabled,
+        createManualAutoBackup,
+        restoreAutoBackup,
+        deleteAutoBackup,
+        exportAutoBackup,
         exportBackup,
         importBackup,
         resetToDefaults,
